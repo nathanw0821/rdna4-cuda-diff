@@ -34,6 +34,7 @@ BENCH_NGL="${BENCH_NGL:-99}"
 REGRESSION_THRESHOLD_PCT="${REGRESSION_THRESHOLD_PCT:-10.0}"
 PPL_DRIFT_WARN_THRESHOLD="${PPL_DRIFT_WARN_THRESHOLD:-0.05}"
 GITHUB_PAGES_BASE_URL="${GITHUB_PAGES_BASE_URL:-https://nathanw0821.github.io/rdna4-cuda-diff}"
+USE_CCACHE="${USE_CCACHE:-1}"
 AUTO_PUBLISH="${AUTO_PUBLISH:-0}"
 
 # shellcheck source=lib/common.sh
@@ -146,19 +147,38 @@ sync_llama_source "$TARGET_REF"
 
 declare -A LANE_BUILD_OK=()
 IFS=',' read -r -a LANES_ARR <<<"$FILTER_LANES"
-for lane in "${LANES_ARR[@]}"; do
-  if [[ "$SKIP_BUILD" -eq 1 ]]; then
+BRAVO_BUILD_PID=""
+if [[ "$SKIP_BUILD" -eq 1 ]]; then
+  for lane in "${LANES_ARR[@]}"; do
     if [[ "$lane" == "bravo-cuda" ]]; then
       bravo_ssh "test -x $(lane_bin_dir "$lane")/llama-bench" && LANE_BUILD_OK["$lane"]=1 || LANE_BUILD_OK["$lane"]=0
     else
       [[ -x "$(lane_bin_dir "$lane")/llama-bench" ]] && LANE_BUILD_OK["$lane"]=1 || LANE_BUILD_OK["$lane"]=0
     fi
-  elif [[ "$lane" == "bravo-cuda" ]]; then
-    build_bravo_cuda && LANE_BUILD_OK["$lane"]=1 || LANE_BUILD_OK["$lane"]=0
-  else
-    build_alpha_lane "$lane" && LANE_BUILD_OK["$lane"]=1 || LANE_BUILD_OK["$lane"]=0
+  done
+else
+  # Build bravo-cuda remotely in parallel with local Alpha lanes.
+  for lane in "${LANES_ARR[@]}"; do
+    if [[ "$lane" == "bravo-cuda" ]]; then
+      log_info "[bravo-cuda] Launching remote build in parallel with Alpha lanes..."
+      build_bravo_cuda &
+      BRAVO_BUILD_PID=$!
+    fi
+  done
+  for lane in "${LANES_ARR[@]}"; do
+    if [[ "$lane" != "bravo-cuda" ]]; then
+      build_alpha_lane "$lane" && LANE_BUILD_OK["$lane"]=1 || LANE_BUILD_OK["$lane"]=0
+    fi
+  done
+  if [[ -n "$BRAVO_BUILD_PID" ]]; then
+    if wait "$BRAVO_BUILD_PID"; then
+      LANE_BUILD_OK["bravo-cuda"]=1
+    else
+      LANE_BUILD_OK["bravo-cuda"]=0
+      mark_dirty "build_failed:bravo-cuda"
+    fi
   fi
-done
+fi
 
 # 6. Collect model list
 mapfile -t MODEL_IDS < <(jq -r 'keys[]' "$MANIFEST_PATH")

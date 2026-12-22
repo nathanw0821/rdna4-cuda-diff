@@ -1,5 +1,7 @@
 # RDNA 4 vs CUDA Daily Diff Harness (`rdna4-cuda-diff`)
 
+> **Live Dashboard & Trend Charts:** [nathanw0821.github.io/rdna4-cuda-diff](https://nathanw0821.github.io/rdna4-cuda-diff/) · Raw JSONL ledger: [`results/history.jsonl`](results/history.jsonl)
+
 A standalone, CLI-only, manual-first daily differential benchmark harness tracking **`ggml-org/llama.cpp`** across AMD RDNA 4 and NVIDIA Ampere using an exact-commit build matrix, sustained-flat clock pinning, strict clean-VRAM gating, and static GitHub Pages / Cloudflare Pages reporting.
 
 ## Hardware Matrix
@@ -58,6 +60,8 @@ Prompts (`config/prompts.json`), sampling (`temp=0`, `seed=42`, `top_k=1`, `top_
 # Example toolchain installs on CachyOS/Arch (run manually when ready):
 #   Alpha: sudo pacman -S --needed cmake ninja shaderc vulkan-headers rocm-hip-sdk
 #   Bravo: ssh bravo "sudo pacman -S --needed cmake cuda"
+# Optional build cache (auto-detected if installed; speeds up daily rebuilds):
+#   sudo pacman -S --needed ccache && ssh bravo "sudo pacman -S --needed ccache"
 
 # 2. Optional: copy and customize config overrides
 cp config/harness.env.example config/harness.env

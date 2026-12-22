@@ -37,6 +37,11 @@ if command -v shellcheck >/dev/null 2>&1; then
 else
   printf '  [OPT]     shellcheck (optional linter not installed)\n'
 fi
+if command -v ccache >/dev/null 2>&1; then
+  printf '  [OK]      ccache (%s)\n' "$(command -v ccache)"
+else
+  printf '  [OPT]     ccache (optional — speeds up daily rebuilds)\n'
+fi
 if sudo -n true 2>/dev/null; then
   printf '  [OK]      sudo -n (for amdgpu DPM clock pin/restore)\n'
 else
@@ -62,6 +67,11 @@ if bravo_ssh "true" >/dev/null 2>&1; then
   else
     printf '  [MISSING] nvcc (/opt/cuda/bin/nvcc)\n'
     bravo_missing+=("cuda")
+  fi
+  if bravo_ssh "command -v ccache >/dev/null 2>&1"; then
+    printf '  [OK]      ccache\n'
+  else
+    printf '  [OPT]     ccache (optional — speeds up daily rebuilds)\n'
   fi
   if bravo_ssh "sudo -n true" >/dev/null 2>&1; then
     printf '  [OK]      sudo -n (for nvidia-smi -lgc/-rgc)\n'

@@ -54,6 +54,13 @@ build_alpha_lane() {
   mkdir -p "$bdir"
 
   local cmake_args=("-S" "$ALPHA_LLAMA_SRC" "-B" "$bdir" "-G" "Ninja" "-DCMAKE_BUILD_TYPE=Release" "-DLLAMA_BUILD_TESTS=OFF" "-DBUILD_SHARED_LIBS=ON")
+  if [[ "${USE_CCACHE:-1}" -eq 1 ]] && command -v ccache >/dev/null 2>&1; then
+    cmake_args+=("-DCMAKE_C_COMPILER_LAUNCHER=ccache" "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache")
+    if [[ "$lane" == "alpha-rocm" ]]; then
+      cmake_args+=("-DCMAKE_HIP_COMPILER_LAUNCHER=ccache")
+    fi
+    log_info "[${lane}] ccache enabled"
+  fi
   if [[ "$lane" == "alpha-rocm" ]]; then
     cmake_args+=("-DGGML_HIP=ON" "-DAMDGPU_TARGETS=gfx1201")
   elif [[ "$lane" == "alpha-vulkan" ]]; then
@@ -94,13 +101,20 @@ build_bravo_cuda() {
   local logf="${BRAVO_WORK_DIR}/builds/${TARGET_SHORT_SHA}/bravo-cuda.build.log"
   log_info "[bravo-cuda] Configuring & building ${TARGET_SHORT_SHA} on Bravo..."
 
+  local ccache_flags=""
+  if [[ "${USE_CCACHE:-1}" -eq 1 ]] && bravo_ssh "command -v ccache >/dev/null 2>&1"; then
+    ccache_flags="-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_CUDA_COMPILER_LAUNCHER=ccache"
+    log_info "[bravo-cuda] ccache enabled on Bravo"
+  fi
+
   if ! bravo_ssh "mkdir -p ${bdir} && \
     PATH=/opt/cuda/bin:\$PATH cmake -S ${BRAVO_LLAMA_SRC} -B ${bdir} -G Ninja \
       -DCMAKE_BUILD_TYPE=Release \
       -DGGML_CUDA=ON \
       -DCMAKE_CUDA_ARCHITECTURES=86 \
       -DLLAMA_BUILD_TESTS=OFF \
-      -DBUILD_SHARED_LIBS=ON >${logf} 2>&1 && \
+      -DBUILD_SHARED_LIBS=ON \
+      ${ccache_flags} >${logf} 2>&1 && \
     PATH=/opt/cuda/bin:\$PATH cmake --build ${bdir} --config Release --target llama-bench llama-cli llama-perplexity -j\$(nproc) >>${logf} 2>&1"; then
     log_err "[bravo-cuda] Remote build failed (see ${BRAVO_HOST}:${logf})"
     mark_dirty "build_failed:bravo-cuda"
