@@ -1,0 +1,13 @@
+# Optional disabled daily timer template.
+# Persistent=false prevents surprise benchmark runs immediately after login or gaming sessions.
+
+[Unit]
+Description=Daily trigger for RDNA 4 vs CUDA differential benchmark harness
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=false
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

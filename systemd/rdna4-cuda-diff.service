@@ -1,0 +1,18 @@
+# Optional template ONLY — do NOT enable unless you want automated daily runs.
+# Note: user systemd does not define network.target / network-online.target.
+# Install manually:
+#   mkdir -p ~/.config/systemd/user
+#   cp systemd/rdna4-cuda-diff.{service,timer} ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now rdna4-cuda-diff.timer
+
+[Unit]
+Description=RDNA 4 vs CUDA daily differential benchmark harness (llama.cpp)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/rdna4-cuda-diff
+Environment=AUTO_PUBLISH=0
+ExecStart=%h/rdna4-cuda-diff/run_diff.sh --quiesce
+Nice=5
+TimeoutStartSec=7200

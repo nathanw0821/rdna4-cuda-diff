@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RDNA 4 vs CUDA Daily Diff — llama.cpp</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --surface: #0b1120;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9em;
+      color: #bae6fd;
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+      gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; letter-spacing: -0.02em; }
+    h2 { margin: 0; font-size: 1.05rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 0; }
+    .badge-wrap { text-align: right; }
+    .badge {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      font-weight: 700; font-size: 0.78rem; letter-spacing: 0.06em;
+    }
+    .badge.green, .pill.green, .pill.ok { background: rgba(34,197,94,0.16); color: #86efac; border: 1px solid rgba(34,197,94,0.4); }
+    .badge.red, .pill.red, .pill.bad { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .badge.dirty, .pill.dirty { background: rgba(245,158,11,0.16); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+    .badge.neutral { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }
+    .card, .empty-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px; margin-bottom: 20px;
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 14px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .pill { padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--muted); }
+    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .chart { width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }
+    .warn-box {
+      background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.35);
+      border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.85rem; color: #fde68a;
+    }
+    .warn-box ul { margin: 6px 0 0 18px; padding: 0; }
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-btn {
+      background: #0f172a; color: var(--muted); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer;
+    }
+    .filter-btn.active { color: var(--text); border-color: var(--accent); background: rgba(56,189,248,0.12); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    tr:target { background: rgba(56,189,248,0.12); }
+    footer { color: var(--muted); font-size: 0.8rem; margin-top: 24px; border-top: 1px solid var(--border); padding-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>RDNA 4 vs CUDA Daily Diff Harness</h1>
+        <p class="sub">Alpha: RX 9070 XT 16GB (<code>gfx1201</code>) ROCm + Vulkan vs Bravo: RTX 3080 12GB CUDA golden baseline (<code>ggml-org/llama.cpp</code>)</p>
+      </div>
+      <div class="badge-wrap">
+        <span class="badge neutral">NO RUNS YET</span>
+        <div class="sub" style="margin-top:6px;">Updated UTC: <code>—</code></div>
+      </div>
+    </header>
+    <div class="empty-card"><h2>Awaiting First Baseline Run</h2><p><code>results/history.jsonl</code> is currently empty. Run <code>./scripts/check_prereqs.sh</code>, <code>./scripts/fetch_models.sh</code>, and <code>./run_diff.sh</code> to populate live measurements.</p></div>
+    
+    <div class="card">
+      <div class="card-head"><h2>Run History</h2><span class="sub">0 recorded run(s)</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>llama.cpp SHA</th><th>Timestamp (UTC)</th><th>Status</th><th>Kernel</th><th>ROCm / Mesa</th><th>amdgpu DPM</th><th>Alerts</th></tr></thead>
+          <tbody><tr><td colspan="7" class="muted">No runs recorded yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <footer>Static report generated directly from <code>results/history.jsonl</code>. Zero backend DB, zero external CDN dependencies.</footer>
+  </div>
+  <script>
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const f = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('#latest-table tbody tr').forEach(tr => {
+          tr.style.display = (f === 'all' || tr.dataset.model === f) ? '' : 'none';
+        });
+        document.querySelectorAll('.chart-grid').forEach(g => {
+          g.style.display = (f === 'all' || g.dataset.chartModel === f) ? '' : 'none';
+        });
+      });
+    });
+  </script>
+</body>
+</html>

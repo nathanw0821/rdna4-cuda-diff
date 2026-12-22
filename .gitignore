@@ -1,0 +1,27 @@
+# Environment & secrets
+.env*
+!.env.example
+!config/harness.env.example
+config/harness.env
+*.pem
+*.key
+.mcp.json
+.cursor/mcp.json
+.vscode/mcp.json
+.gemini/settings.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Working / transient benchmark artifacts
+work/
+tmp/
+*.log
+*.gguf
+reports/*.md
+config/model_manifest.json
+
+# Note: results/history.jsonl, docs/index.html, README.md, and reports/.gitkeep stay tracked.

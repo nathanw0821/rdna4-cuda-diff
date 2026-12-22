@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "description": "Three orthogonal pinned GGUF models sized to meaningfully fill Bravo's 12 GB RTX 3080 VRAM (dense Q4_K_M, same dense model in Q8_0 for quant/dequant isolation, and a small MoE).",
+  "models": [
+    {
+      "id": "dense-7b-q4",
+      "family": "Qwen2.5-7B-Instruct",
+      "role": "dense_q4",
+      "quant": "Q4_K_M",
+      "filename": "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+      "hf_repo": "bartowski/Qwen2.5-7B-Instruct-GGUF",
+      "download_url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+      "approx_size_gb": 4.68,
+      "ctx_size": 4096,
+      "sha256": null,
+      "notes": "Dense 7B baseline workload (Q4_K_M)."
+    },
+    {
+      "id": "dense-7b-q8",
+      "family": "Qwen2.5-7B-Instruct",
+      "role": "dense_q8",
+      "quant": "Q8_0",
+      "filename": "Qwen2.5-7B-Instruct-Q8_0.gguf",
+      "hf_repo": "bartowski/Qwen2.5-7B-Instruct-GGUF",
+      "download_url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q8_0.gguf",
+      "approx_size_gb": 8.10,
+      "ctx_size": 4096,
+      "sha256": null,
+      "notes": "Same dense 7B architecture in Q8_0 to isolate quant/dequant kernel changes and exercise ~10 GB VRAM on RTX 3080 12 GB."
+    },
+    {
+      "id": "moe-7b-q4",
+      "family": "OLMoE-1B-7B-0924-Instruct",
+      "role": "moe_q4",
+      "quant": "Q4_K_M",
+      "filename": "OLMoE-1B-7B-0924-Instruct-Q4_K_M.gguf",
+      "hf_repo": "bartowski/OLMoE-1B-7B-0924-Instruct-GGUF",
+      "download_url": "https://huggingface.co/bartowski/OLMoE-1B-7B-0924-Instruct-GGUF/resolve/main/OLMoE-1B-7B-0924-Instruct-Q4_K_M.gguf",
+      "approx_size_gb": 4.22,
+      "ctx_size": 4096,
+      "sha256": null,
+      "local_override_env": "MOE_LOCAL_GGUF",
+      "notes": "Sparse Mixture-of-Experts workload isolating routed-expert matmul and gather/scatter paths. Set MOE_LOCAL_GGUF to substitute a local equivalent."
+    }
+  ]
+}

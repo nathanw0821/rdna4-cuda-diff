@@ -1,0 +1,432 @@
+#!/usr/bin/env python3
+"""Generate static GitHub Pages / Cloudflare Pages docs/index.html and README.md summary table."""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+MARKER_START = "<!-- BENCHMARK_TABLE_START -->"
+MARKER_END = "<!-- BENCHMARK_TABLE_END -->"
+
+LANE_ORDER = ("bravo-cuda", "alpha-vulkan", "alpha-rocm")
+LANE_COLORS = {
+    "bravo-cuda": "#76b900",
+    "alpha-vulkan": "#38bdf8",
+    "alpha-rocm": "#f97316",
+}
+LANE_LABELS = {
+    "bravo-cuda": "Bravo CUDA (RTX 3080)",
+    "alpha-vulkan": "Alpha Vulkan (RADV)",
+    "alpha-rocm": "Alpha ROCm (HIP)",
+}
+
+
+def load_history(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    rows: list[dict[str, Any]] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            rows.append(json.loads(line))
+    return rows
+
+
+def _fmt_num(val: float | None, decimals: int = 1, suffix: str = "") -> str:
+    if val is None:
+        return "—"
+    return f"{val:.{decimals}f}{suffix}"
+
+
+def _build_svg_chart(rows: list[dict[str, Any]], model_id: str, metric: str, title: str) -> str:
+    """Render an inline SVG line chart comparing all three lanes over commit history."""
+    width, height = 620, 200
+    pad_l, pad_r, pad_t, pad_b = 54, 18, 28, 30
+    plot_w = width - pad_l - pad_r
+    plot_h = height - pad_t - pad_b
+
+    series: dict[str, list[tuple[int, float]]] = {lane: [] for lane in LANE_ORDER}
+    vals: list[float] = []
+    for idx, row in enumerate(rows):
+        for entry in row.get("lanes", []):
+            if entry.get("model_id") == model_id and entry.get("status") == "pass":
+                v = entry.get(metric)
+                if v is not None:
+                    series[entry["lane"]].append((idx, float(v)))
+                    vals.append(float(v))
+
+    if not vals:
+        return (
+            f'<svg viewBox="0 0 {width} {height}" class="chart" role="img" aria-label="{html.escape(title)}">'
+            f'<rect width="{width}" height="{height}" fill="#0f172a" rx="6"/>'
+            f'<text x="{width/2}" y="{height/2}" fill="#64748b" font-size="13" text-anchor="middle">'
+            f'{html.escape(title)}: awaiting first benchmark run</text></svg>'
+        )
+
+    v_min = min(vals) * 0.9
+    v_max = max(vals) * 1.08
+    if v_max <= v_min:
+        v_max = v_min + 1.0
+    n_x = max(len(rows) - 1, 1)
+
+    def sx(i: int) -> float:
+        return pad_l + (i / n_x) * plot_w
+
+    def sy(v: float) -> float:
+        return pad_t + plot_h - ((v - v_min) / (v_max - v_min)) * plot_h
+
+    parts = [
+        f'<svg viewBox="0 0 {width} {height}" class="chart" role="img" aria-label="{html.escape(title)}">',
+        f'<rect width="{width}" height="{height}" fill="#0f172a" rx="6"/>',
+        f'<text x="{pad_l}" y="18" fill="#e2e8f0" font-size="12" font-weight="600">{html.escape(title)}</text>',
+    ]
+
+    for step in range(4):
+        frac = step / 3.0
+        yv = v_min + frac * (v_max - v_min)
+        yp = sy(yv)
+        parts.append(f'<line x1="{pad_l}" y1="{yp:.1f}" x2="{width - pad_r}" y2="{yp:.1f}" stroke="#1e293b" stroke-width="1"/>')
+        parts.append(f'<text x="{pad_l - 8}" y="{yp + 4:.1f}" fill="#94a3b8" font-size="10" text-anchor="end">{yv:.0f}</text>')
+
+    for lane in LANE_ORDER:
+        pts = series[lane]
+        if not pts:
+            continue
+        color = LANE_COLORS[lane]
+        if len(pts) >= 2:
+            poly = " ".join(f"{sx(i):.1f},{sy(v):.1f}" for i, v in pts)
+            parts.append(f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{poly}"/>')
+        for i, v in pts:
+            parts.append(f'<circle cx="{sx(i):.1f}" cy="{sy(v):.1f}" r="3.2" fill="{color}"/>')
+
+    first_lbl = html.escape(rows[0]["llama_cpp_short_sha"])
+    last_lbl = html.escape(rows[-1]["llama_cpp_short_sha"])
+    parts.append(f'<text x="{pad_l}" y="{height - 10}" fill="#94a3b8" font-size="10">{first_lbl}</text>')
+    if len(rows) > 1:
+        parts.append(f'<text x="{width - pad_r}" y="{height - 10}" fill="#94a3b8" font-size="10" text-anchor="end">{last_lbl}</text>')
+
+    parts.append("</svg>")
+    return "\n".join(parts)
+
+
+def render_markdown_summary(rows: list[dict[str, Any]]) -> str:
+    if not rows:
+        return (
+            "_No benchmark runs recorded yet. Run `./run_diff.sh` after installing toolchains and fetching models "
+            "to populate `results/history.jsonl`, `docs/index.html`, and this table._"
+        )
+
+    latest = rows[-1]
+    short_sha = latest["llama_cpp_short_sha"]
+    status = latest["status"].upper()
+    ts = latest["timestamp_utc"]
+    alpha = latest["environment"]["alpha"]
+    dpm = alpha["amdgpu_dpm"]
+
+    lines = [
+        f"**Latest run:** `{short_sha}` · Status: **{status}** · UTC: `{ts}` · "
+        f"`amdgpu` level: `{dpm['performance_level']}` (`pinned={dpm['pinned']}`)",
+        "",
+        "| Model | Lane | Status | PP tok/s | TG tok/s | TTFT (ms) | Peak VRAM (MiB) | PPL Δ vs CUDA |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for entry in latest.get("lanes", []):
+        drift = entry.get("drift_vs_cuda") or {}
+        ppl_d = "baseline" if entry["lane"] == "bravo-cuda" else _fmt_num(drift.get("ppl_delta"), 4)
+        lines.append(
+            f"| `{entry['model_id']}` | `{entry['lane']}` | `{entry['status']}` | "
+            f"{_fmt_num(entry.get('pp_tok_s'), 1)} | {_fmt_num(entry.get('tg_tok_s'), 1)} | "
+            f"{_fmt_num(entry.get('ttft_ms'), 1)} | {_fmt_num(entry.get('peak_vram_mb'), 0)} | {ppl_d} |"
+        )
+    return "\n".join(lines)
+
+
+def render_html(rows: list[dict[str, Any]]) -> str:
+    if not rows:
+        badge_cls, badge_txt = "neutral", "NO RUNS YET"
+        updated_txt = "—"
+        latest_section = (
+            '<div class="empty-card">'
+            "<h2>Awaiting First Baseline Run</h2>"
+            "<p><code>results/history.jsonl</code> is currently empty. Run <code>./scripts/check_prereqs.sh</code>, "
+            "<code>./scripts/fetch_models.sh</code>, and <code>./run_diff.sh</code> to populate live measurements.</p>"
+            "</div>"
+        )
+        charts_html = ""
+        history_html = '<tr><td colspan="7" class="muted">No runs recorded yet.</td></tr>'
+    else:
+        latest = rows[-1]
+        st = latest["status"]
+        badge_cls = st if st in ("green", "red", "dirty") else "neutral"
+        badge_txt = st.upper()
+        updated_txt = html.escape(latest["timestamp_utc"])
+
+        # Index CUDA baselines for speedup ratio columns.
+        cuda_map = {
+            e["model_id"]: e
+            for e in latest.get("lanes", [])
+            if e["lane"] == "bravo-cuda" and e["status"] == "pass"
+        }
+
+        table_rows = []
+        model_ids = sorted({e["model_id"] for e in latest.get("lanes", [])})
+        for e in latest.get("lanes", []):
+            base = cuda_map.get(e["model_id"])
+            pp_ratio = "—"
+            tg_ratio = "—"
+            if e["lane"] != "bravo-cuda" and base:
+                if base.get("pp_tok_s") and e.get("pp_tok_s"):
+                    pp_ratio = f"{e['pp_tok_s'] / base['pp_tok_s']:.2f}x"
+                if base.get("tg_tok_s") and e.get("tg_tok_s"):
+                    tg_ratio = f"{e['tg_tok_s'] / base['tg_tok_s']:.2f}x"
+            drift = e.get("drift_vs_cuda") or {}
+            if e["lane"] == "bravo-cuda":
+                drift_cell = "golden"
+            elif drift.get("exact_match") is True:
+                drift_cell = f"exact (ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)})"
+            else:
+                mm = drift.get("token_mismatch_count")
+                tot = drift.get("total_tokens_compared")
+                drift_cell = f"{mm if mm is not None else '—'}/{tot if tot is not None else '—'} (ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)})"
+            st_cls = "ok" if e["status"] == "pass" else "bad"
+            table_rows.append(
+                f'<tr data-model="{html.escape(e["model_id"])}">'
+                f'<td><code>{html.escape(e["model_id"])}</code></td>'
+                f'<td><span class="dot" style="background:{LANE_COLORS.get(e["lane"], "#94a3b8")}"></span>'
+                f'{html.escape(e["lane"])}</td>'
+                f'<td><span class="pill {st_cls}">{html.escape(e["status"].upper())}</span></td>'
+                f'<td class="num">{_fmt_num(e.get("pp_tok_s"), 1)}</td>'
+                f'<td class="num muted">{pp_ratio}</td>'
+                f'<td class="num">{_fmt_num(e.get("tg_tok_s"), 1)}</td>'
+                f'<td class="num muted">{tg_ratio}</td>'
+                f'<td class="num">{_fmt_num(e.get("ttft_ms"), 1)}</td>'
+                f'<td class="num">{_fmt_num(e.get("peak_vram_mb"), 0)}</td>'
+                f'<td>{html.escape(drift_cell)}</td>'
+                "</tr>"
+            )
+
+        warn_html = ""
+        if latest.get("warnings") or latest.get("dirty_reasons"):
+            items = "".join(
+                f"<li>{html.escape(w)}</li>" for w in (latest.get("dirty_reasons", []) + latest.get("warnings", []))
+            )
+            warn_html = f'<div class="warn-box"><strong>Warnings / Guard Notes</strong><ul>{items}</ul></div>'
+
+        filter_btns = ['<button class="filter-btn active" data-filter="all">All models</button>']
+        for mid in model_ids:
+            filter_btns.append(f'<button class="filter-btn" data-filter="{html.escape(mid)}">{html.escape(mid)}</button>')
+
+        latest_section = (
+            f'<div class="card">'
+            f'<div class="card-head"><h2>Latest Diff — <code>{html.escape(latest["llama_cpp_short_sha"])}</code></h2>'
+            f'<div class="filters">{"".join(filter_btns)}</div></div>'
+            f'{warn_html}'
+            f'<div class="table-wrap"><table id="latest-table"><thead><tr>'
+            f'<th>Model</th><th>Lane</th><th>Status</th><th>PP tok/s</th><th>vs CUDA</th>'
+            f'<th>TG tok/s</th><th>vs CUDA</th><th>TTFT ms</th><th>Peak VRAM MiB</th><th>Drift vs CUDA</th>'
+            f'</tr></thead><tbody>{"".join(table_rows)}</tbody></table></div></div>'
+        )
+
+        chart_blocks = []
+        for mid in model_ids:
+            chart_blocks.append(
+                f'<div class="chart-grid" data-chart-model="{html.escape(mid)}">'
+                f'{_build_svg_chart(rows, mid, "pp_tok_s", f"{mid} — Prompt Processing (tok/s)")}'
+                f'{_build_svg_chart(rows, mid, "tg_tok_s", f"{mid} — Token Generation (tok/s)")}'
+                f"</div>"
+            )
+        charts_html = (
+            '<div class="card"><div class="card-head"><h2>Commit-over-Commit Trends</h2>'
+            '<div class="legend">'
+            + "".join(
+                f'<span><i class="dot" style="background:{LANE_COLORS[l]}"></i>{html.escape(LANE_LABELS[l])}</span>'
+                for l in LANE_ORDER
+            )
+            + f"</div></div>{''.join(chart_blocks)}</div>"
+        )
+
+        hist_rows = []
+        for row in reversed(rows):
+            ssha = html.escape(row["llama_cpp_short_sha"])
+            st_r = row["status"]
+            alpha = row["environment"]["alpha"]
+            dpm = alpha["amdgpu_dpm"]
+            reg_cnt = len(row.get("regressions", []))
+            hist_rows.append(
+                f'<tr id="run-{ssha}">'
+                f'<td><a href="#run-{ssha}"><code>{ssha}</code></a></td>'
+                f'<td>{html.escape(row["timestamp_utc"])}</td>'
+                f'<td><span class="pill {st_r}">{html.escape(st_r.upper())}</span></td>'
+                f'<td><code>{html.escape(alpha["kernel"])}</code></td>'
+                f'<td><code>{html.escape(alpha["rocm_version"])}</code> / <code>{html.escape(alpha["mesa_version"])}</code></td>'
+                f'<td><code>{html.escape(dpm["performance_level"])}</code> (pinned={str(dpm["pinned"]).lower()})</td>'
+                f'<td class="num">{reg_cnt}</td>'
+                "</tr>"
+            )
+        history_html = "".join(hist_rows)
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RDNA 4 vs CUDA Daily Diff — llama.cpp</title>
+  <style>
+    :root {{
+      --bg: #020617;
+      --surface: #0b1120;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --accent: #38bdf8;
+    }}
+    * {{ box-sizing: border-box; }}
+    body {{
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }}
+    code {{
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9em;
+      color: #bae6fd;
+    }}
+    .wrap {{ max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }}
+    header {{
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+      gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px;
+    }}
+    h1 {{ margin: 0 0 6px; font-size: 1.5rem; letter-spacing: -0.02em; }}
+    h2 {{ margin: 0; font-size: 1.05rem; }}
+    .sub {{ color: var(--muted); font-size: 0.9rem; margin: 0; }}
+    .badge-wrap {{ text-align: right; }}
+    .badge {{
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      font-weight: 700; font-size: 0.78rem; letter-spacing: 0.06em;
+    }}
+    .badge.green, .pill.green, .pill.ok {{ background: rgba(34,197,94,0.16); color: #86efac; border: 1px solid rgba(34,197,94,0.4); }}
+    .badge.red, .pill.red, .pill.bad {{ background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }}
+    .badge.dirty, .pill.dirty {{ background: rgba(245,158,11,0.16); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }}
+    .badge.neutral {{ background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }}
+    .card, .empty-card {{
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px; margin-bottom: 20px;
+    }}
+    .card-head {{
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 14px;
+    }}
+    .table-wrap {{ overflow-x: auto; }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 0.88rem; }}
+    th, td {{ padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }}
+    th {{ color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }}
+    td.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
+    .muted {{ color: var(--muted); }}
+    .pill {{ padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }}
+    .dot {{ display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }}
+    .legend {{ display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--muted); }}
+    .chart-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 14px; }}
+    .chart {{ width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }}
+    .warn-box {{
+      background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.35);
+      border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.85rem; color: #fde68a;
+    }}
+    .warn-box ul {{ margin: 6px 0 0 18px; padding: 0; }}
+    .filters {{ display: flex; flex-wrap: wrap; gap: 6px; }}
+    .filter-btn {{
+      background: #0f172a; color: var(--muted); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer;
+    }}
+    .filter-btn.active {{ color: var(--text); border-color: var(--accent); background: rgba(56,189,248,0.12); }}
+    a {{ color: var(--accent); text-decoration: none; }}
+    a:hover {{ text-decoration: underline; }}
+    tr:target {{ background: rgba(56,189,248,0.12); }}
+    footer {{ color: var(--muted); font-size: 0.8rem; margin-top: 24px; border-top: 1px solid var(--border); padding-top: 12px; }}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>RDNA 4 vs CUDA Daily Diff Harness</h1>
+        <p class="sub">Alpha: RX 9070 XT 16GB (<code>gfx1201</code>) ROCm + Vulkan vs Bravo: RTX 3080 12GB CUDA golden baseline (<code>ggml-org/llama.cpp</code>)</p>
+      </div>
+      <div class="badge-wrap">
+        <span class="badge {badge_cls}">{badge_txt}</span>
+        <div class="sub" style="margin-top:6px;">Updated UTC: <code>{updated_txt}</code></div>
+      </div>
+    </header>
+    {latest_section}
+    {charts_html}
+    <div class="card">
+      <div class="card-head"><h2>Run History</h2><span class="sub">{len(rows)} recorded run(s)</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>llama.cpp SHA</th><th>Timestamp (UTC)</th><th>Status</th><th>Kernel</th><th>ROCm / Mesa</th><th>amdgpu DPM</th><th>Alerts</th></tr></thead>
+          <tbody>{history_html}</tbody>
+        </table>
+      </div>
+    </div>
+    <footer>Static report generated directly from <code>results/history.jsonl</code>. Zero backend DB, zero external CDN dependencies.</footer>
+  </div>
+  <script>
+    document.querySelectorAll('.filter-btn').forEach(btn => {{
+      btn.addEventListener('click', () => {{
+        const f = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('#latest-table tbody tr').forEach(tr => {{
+          tr.style.display = (f === 'all' || tr.dataset.model === f) ? '' : 'none';
+        }});
+        document.querySelectorAll('.chart-grid').forEach(g => {{
+          g.style.display = (f === 'all' || g.dataset.chartModel === f) ? '' : 'none';
+        }});
+      }});
+    }});
+  </script>
+</body>
+</html>
+"""
+
+
+def update_readme(readme_path: Path, table_md: str) -> None:
+    if not readme_path.exists():
+        return
+    text = readme_path.read_text(encoding="utf-8")
+    pattern = re.compile(
+        re.escape(MARKER_START) + r".*?" + re.escape(MARKER_END),
+        re.DOTALL,
+    )
+    replacement = f"{MARKER_START}\n{table_md}\n{MARKER_END}"
+    if pattern.search(text):
+        new_text = pattern.sub(replacement, text, count=1)
+        readme_path.write_text(new_text, encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Generate docs/index.html and update README.md table.")
+    parser.add_argument("--history", default="results/history.jsonl")
+    parser.add_argument("--html-out", default="docs/index.html")
+    parser.add_argument("--readme", default="README.md")
+    args = parser.parse_args(argv)
+
+    rows = load_history(Path(args.history))
+    html_out = Path(args.html_out)
+    html_out.parent.mkdir(parents=True, exist_ok=True)
+    html_out.write_text(render_html(rows), encoding="utf-8")
+
+    update_readme(Path(args.readme), render_markdown_summary(rows))
+    print(f"REPORT OK: {html_out} ({len(rows)} row(s))")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+"""Comprehensive stdlib unit tests for the RDNA 4 vs CUDA daily diff harness."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+import analyze_regression  # noqa: E402
+import generate_report  # noqa: E402
+import parse_metrics  # noqa: E402
+import validate_schema  # noqa: E402
+import vram_gate  # noqa: E402
+
+
+def make_sample_row(
+    sha: str = "a" * 40,
+    short_sha: str = "aaaaaaaaa",
+    status: str = "green",
+    dirty: bool = False,
+    pp_rocm: float = 1200.0,
+    tg_rocm: float = 85.0,
+    ttft_rocm: float = 120.0,
+    rocm_status: str = "pass",
+    ppl_delta: float = 0.01,
+) -> dict:
+    return {
+        "schema_version": "1.0",
+        "run_id": f"20261222T120000Z-{short_sha}",
+        "timestamp_utc": "2026-12-22T12:00:00Z",
+        "llama_cpp_sha": sha,
+        "llama_cpp_short_sha": short_sha,
+        "status": status,
+        "dirty": dirty,
+        "dirty_reasons": ["alpha_unpinned_clocks"] if dirty else [],
+        "warnings": [],
+        "environment": {
+            "alpha": {
+                "kernel": "7.3.10-1-cachyos",
+                "linux_firmware": "1:20261124-1",
+                "rocm_version": "10.2-3",
+                "mesa_version": "3:26.3.2-3",
+                "gpu_name": "AMD Radeon RX 9070 XT (RADV GFX1201)",
+                "amdgpu_dpm": {
+                    "card": "card1",
+                    "pci_slot": "0000:03:00.0",
+                    "performance_level": "auto" if dirty else "manual",
+                    "sclk_active_mhz": 2400.0,
+                    "sclk_ceiling_mhz": 2400.0,
+                    "mclk_active_mhz": 1258.0,
+                    "pinned": not dirty,
+                },
+            },
+            "bravo": {
+                "kernel": "7.3.9-1-cachyos",
+                "linux_firmware": "1:20261124-1",
+                "cuda_version": "13.5.1-1",
+                "nvidia_driver": "620.85.02",
+                "gpu_name": "NVIDIA GeForce RTX 3080",
+                "clocks": {
+                    "variance_pct": 0.6,
+                    "locked": False,
+                    "lock_mhz": None,
+                    "power_limit_w": 240.0,
+                },
+            },
+        },
+        "models": {
+            "dense-7b-q4": {
+                "filename": "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+                "sha256": "deadbeef" * 8,
+                "role": "dense_q4",
+                "quant": "Q4_K_M",
+            }
+        },
+        "lanes": [
+            {
+                "lane": "bravo-cuda",
+                "model_id": "dense-7b-q4",
+                "status": "pass",
+                "exit_code": 0,
+                "stderr_tail": "",
+                "pp_tok_s": 1400.0,
+                "pp_stddev": 4.2,
+                "tg_tok_s": 90.0,
+                "tg_stddev": 0.4,
+                "ttft_ms": 100.0,
+                "peak_vram_mb": 5900.0,
+                "thermal_throttled": False,
+                "drift_vs_cuda": {
+                    "token_mismatch_count": 0,
+                    "total_tokens_compared": 128,
+                    "exact_match": True,
+                    "ppl_value": 5.42,
+                    "ppl_delta": 0.0,
+                },
+            },
+            {
+                "lane": "alpha-vulkan",
+                "model_id": "dense-7b-q4",
+                "status": "pass",
+                "exit_code": 0,
+                "stderr_tail": "",
+                "pp_tok_s": 1100.0,
+                "pp_stddev": 5.0,
+                "tg_tok_s": 80.0,
+                "tg_stddev": 0.5,
+                "ttft_ms": 125.0,
+                "peak_vram_mb": 6100.0,
+                "thermal_throttled": False,
+                "drift_vs_cuda": {
+                    "token_mismatch_count": 0,
+                    "total_tokens_compared": 128,
+                    "exact_match": True,
+                    "ppl_value": 5.421,
+                    "ppl_delta": 0.001,
+                },
+            },
+            {
+                "lane": "alpha-rocm",
+                "model_id": "dense-7b-q4",
+                "status": rocm_status,
+                "exit_code": 0 if rocm_status == "pass" else 139,
+                "stderr_tail": "" if rocm_status == "pass" else "HIP error: illegal memory access",
+                "pp_tok_s": pp_rocm if rocm_status == "pass" else None,
+                "pp_stddev": 3.5 if rocm_status == "pass" else None,
+                "tg_tok_s": tg_rocm if rocm_status == "pass" else None,
+                "tg_stddev": 0.3 if rocm_status == "pass" else None,
+                "ttft_ms": ttft_rocm if rocm_status == "pass" else None,
+                "peak_vram_mb": 6050.0,
+                "thermal_throttled": False,
+                "drift_vs_cuda": {
+                    "token_mismatch_count": 1 if ppl_delta > 0.02 else 0,
+                    "total_tokens_compared": 128,
+                    "exact_match": ppl_delta <= 0.02,
+                    "ppl_value": 5.42 + ppl_delta if rocm_status == "pass" else None,
+                    "ppl_delta": ppl_delta if rocm_status == "pass" else None,
+                },
+            },
+        ],
+        "regressions": [],
+        "suspect_commits": [],
+        "issue_template_path": None,
+    }
+
+
+class TestValidateSchema(unittest.TestCase):
+    def test_valid_green_and_dirty_rows(self) -> None:
+        self.assertEqual(validate_schema.validate_row(make_sample_row()), [])
+        self.assertEqual(validate_schema.validate_row(make_sample_row(status="dirty", dirty=True)), [])
+
+    def test_missing_required_and_bad_enum(self) -> None:
+        bad = make_sample_row()
+        del bad["llama_cpp_sha"]
+        bad["status"] = "purple"
+        errs = validate_schema.validate_row(bad)
+        self.assertTrue(any("llama_cpp_sha" in e for e in errs))
+        self.assertTrue(any("purple" in e for e in errs))
+
+
+class TestVramGate(unittest.TestCase):
+    def test_bravo_csv_abort_and_warnings(self) -> None:
+        csv_text = "\n".join(
+            [
+                "1479, /home/nathanw/Tools/llama.cpp-rpc/ggml-rpc-server, 222",
+                "2245, /usr/bin/kwin_wayland, 26",
+                "4045, mpvpaper, 701",
+                "9999, /usr/bin/firefox, 120",
+            ]
+        )
+        procs = vram_gate.parse_nvidia_smi_csv(csv_text)
+        res = vram_gate.evaluate_gate("bravo", procs, 500.0)
+        self.assertFalse(res["passed"])
+        self.assertTrue(res["quiesceable_detected"])
+        self.assertAlmostEqual(res["non_essential_vram_mb"], 1043.0)
+        joined = "\n".join(res["warnings"])
+        self.assertIn("browser 'firefox'", joined)
+        self.assertIn("--quiesce", joined)
+
+    def test_alpha_fdinfo_mock(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            proc_root = Path(tmp) / "proc"
+            # Essential desktop compositor (ignored for abort threshold)
+            p1 = proc_root / "100"
+            (p1 / "fdinfo").mkdir(parents=True)
+            (p1 / "comm").write_text("kwin_wayland\n", encoding="utf-8")
+            (p1 / "cmdline").write_text("/usr/bin/kwin_wayland", encoding="utf-8")
+            (p1 / "fdinfo" / "3").write_text(
+                "drm-pdev: 0000:03:00.0\ndrm-client-id: 1\ndrm-memory-vram: 400 MiB\n",
+                encoding="utf-8",
+            )
+            # Duplicate fd for same game client (should NOT double-count)
+            p2 = proc_root / "200"
+            (p2 / "fdinfo").mkdir(parents=True)
+            (p2 / "comm").write_text("steam\n", encoding="utf-8")
+            (p2 / "cmdline").write_text("/usr/bin/steam", encoding="utf-8")
+            for fd in ("4", "5"):
+                (p2 / "fdinfo" / fd).write_text(
+                    "drm-pdev: 0000:03:00.0\ndrm-client-id: 7\ndrm-memory-vram: 600 MiB\n",
+                    encoding="utf-8",
+                )
+            # iGPU process (wrong pci_slot -> excluded)
+            p3 = proc_root / "300"
+            (p3 / "fdinfo").mkdir(parents=True)
+            (p3 / "comm").write_text("firefox\n", encoding="utf-8")
+            (p3 / "fdinfo" / "6").write_text(
+                "drm-pdev: 0000:12:00.0\ndrm-client-id: 9\ndrm-memory-vram: 900 MiB\n",
+                encoding="utf-8",
+            )
+
+            procs = vram_gate.scan_alpha_fdinfo("0000:03:00.0", proc_root=str(proc_root))
+            res = vram_gate.evaluate_gate("alpha", procs, 500.0)
+            self.assertFalse(res["passed"])
+            self.assertAlmostEqual(res["non_essential_vram_mb"], 600.0)
+            self.assertTrue(any("game/launcher 'steam'" in w for w in res["warnings"]))
+
+
+class TestParseMetrics(unittest.TestCase):
+    def test_parse_bench_completion_ppl_drift(self) -> None:
+        raw_bench = 'warning noise\n[{"n_prompt":512,"n_gen":0,"avg_ts":1234.56,"stddev_ts":12.3},{"n_prompt":0,"n_gen":128,"avg_ts":88.76,"stddev_ts":0.45}]'
+        b = parse_metrics.parse_llama_bench_json(raw_bench)
+        self.assertEqual(b["pp_tok_s"], 1234.56)
+        self.assertEqual(b["tg_tok_s"], 88.76)
+
+        c = parse_metrics.parse_completion_output(
+            "llama_perf_context_print: prompt eval time =   118.42 ms /   32 tokens\nline2",
+            "hello world",
+        )
+        self.assertEqual(c["ttft_ms"], 118.42)
+
+        p = parse_metrics.parse_perplexity_output("Final estimate: PPL = 5.4321 +/- 0.1234")
+        self.assertEqual(p["ppl_value"], 5.4321)
+
+        d = parse_metrics.compute_drift("a b c d", "a x c d", 5.40, 5.45)
+        self.assertEqual(d["token_mismatch_count"], 1)
+        self.assertEqual(d["total_tokens_compared"], 4)
+        self.assertFalse(d["exact_match"])
+        self.assertAlmostEqual(d["ppl_delta"], 0.05)
+
+
+class TestRegressionAndIssue(unittest.TestCase):
+    def test_green_run_no_issue(self) -> None:
+        prev = make_sample_row(sha="1" * 40, short_sha="111111111")
+        curr = make_sample_row(sha="2" * 40, short_sha="222222222", pp_rocm=1180.0)
+        with tempfile.TemporaryDirectory() as tmp:
+            updated, alert = analyze_regression.analyze_row(curr, [prev], reports_dir=tmp)
+            self.assertEqual(updated["status"], "green")
+            self.assertEqual(alert, "")
+            self.assertIsNone(updated["issue_template_path"])
+            self.assertEqual(list(Path(tmp).glob("*.md")), [])
+
+    def test_red_regression_filters_suspect_commits_and_closing_line(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_llama = Path(tmp) / "llama.cpp"
+            (fake_llama / "ggml" / "src" / "ggml-hip").mkdir(parents=True)
+            (fake_llama / "ggml" / "src" / "ggml-vulkan").mkdir(parents=True)
+            (fake_llama / "docs").mkdir(parents=True)
+
+            def g(*args: str) -> str:
+                r = subprocess.run(["git", "-C", str(fake_llama), *args], check=True, capture_output=True, text=True)
+                return r.stdout.strip()
+
+            g("init", "-b", "main")
+            g("config", "user.name", "t")
+            g("config", "user.email", "t@example.com")
+            (fake_llama / "docs" / "a.md").write_text("base", encoding="utf-8")
+            g("add", ".")
+            g("commit", "-m", "initial")
+            green_sha = g("rev-parse", "HEAD")
+
+            # Unrelated commit (must NOT appear in suspect list)
+            (fake_llama / "docs" / "a.md").write_text("unrelated", encoding="utf-8")
+            g("add", ".")
+            g("commit", "-m", "docs: unrelated change")
+
+            # Relevant commit touching ggml-hip (MUST appear)
+            (fake_llama / "ggml" / "src" / "ggml-hip" / "mmq.cu").write_text("// change", encoding="utf-8")
+            g("add", ".")
+            g("commit", "-m", "hip: change gfx1201 mmq tile")
+            red_sha = g("rev-parse", "HEAD")
+
+            prev = make_sample_row(sha=green_sha, short_sha=green_sha[:9], pp_rocm=1200.0)
+            curr = make_sample_row(sha=red_sha, short_sha=red_sha[:9], pp_rocm=950.0)  # -20.8% regression
+
+            reports_dir = Path(tmp) / "reports"
+            updated, alert = analyze_regression.analyze_row(
+                curr, [prev], llama_repo=fake_llama, reports_dir=reports_dir
+            )
+            self.assertEqual(updated["status"], "red")
+            self.assertIn("FAIL_ALERT", alert)
+            self.assertEqual(len(updated["suspect_commits"]), 1)
+            self.assertIn("hip: change gfx1201 mmq tile", updated["suspect_commits"][0]["subject"])
+            self.assertEqual(validate_schema.validate_row(updated), [])
+
+            issue_md = Path(updated["issue_template_path"]).read_text(encoding="utf-8")
+            self.assertIn(green_sha, issue_md)
+            self.assertIn(red_sha, issue_md)
+            self.assertIn(analyze_regression.CLOSING_LINE, issue_md)
+            self.assertIn(f"#run-{red_sha[:9]}", issue_md)
+
+    def test_crash_triggers_fail_alert(self) -> None:
+        prev = make_sample_row(sha="1" * 40, short_sha="111111111")
+        curr = make_sample_row(sha="3" * 40, short_sha="333333333", rocm_status="crash")
+        with tempfile.TemporaryDirectory() as tmp:
+            updated, alert = analyze_regression.analyze_row(curr, [prev], reports_dir=tmp)
+            self.assertEqual(updated["status"], "red")
+            self.assertIn("CRASH", alert)
+
+
+class TestGenerateReport(unittest.TestCase):
+    def test_html_and_readme_update(self) -> None:
+        rows = [
+            make_sample_row(sha="1" * 40, short_sha="111111111", pp_rocm=1150.0, tg_rocm=82.0),
+            make_sample_row(sha="2" * 40, short_sha="222222222", pp_rocm=1220.0, tg_rocm=86.5),
+        ]
+        html_doc = generate_report.render_html(rows)
+        self.assertIn('id="run-111111111"', html_doc)
+        self.assertIn('id="run-222222222"', html_doc)
+        self.assertIn("<svg", html_doc)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            rm = Path(tmp) / "README.md"
+            rm.write_text(
+                "Header\n<!-- BENCHMARK_TABLE_START -->\nold\n<!-- BENCHMARK_TABLE_END -->\nFooter\n",
+                encoding="utf-8",
+            )
+            generate_report.update_readme(rm, generate_report.render_markdown_summary(rows))
+            out = rm.read_text(encoding="utf-8")
+            self.assertIn("222222222", out)
+            self.assertNotIn("\nold\n", out)
+
+
+class TestPublishGuards(unittest.TestCase):
+    def test_dirty_guard_and_isolation_guard(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "results").mkdir()
+            (repo / "docs").mkdir()
+            (repo / "results" / "history.jsonl").write_text("", encoding="utf-8")
+            (repo / "docs" / "index.html").write_text("<html/>", encoding="utf-8")
+            (repo / "README.md").write_text("hi\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "init", "-b", "main"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "t"], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@example.com"], check=True)
+            subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "init"], check=True, capture_output=True)
+
+            # 1) Dirty run must NOT commit.
+            (repo / "results" / "history.jsonl").write_text("{}\n", encoding="utf-8")
+            cmd_dirty = f"source '{REPO_ROOT}/lib/common.sh'; source '{REPO_ROOT}/lib/publish.sh'; publish_artifacts '{repo}' 'abcdef123' 'dirty' 1 0 'alpha_unpinned_clocks'"
+            res_dirty = subprocess.run(["bash", "-c", cmd_dirty], capture_output=True, text=True)
+            self.assertEqual(res_dirty.returncode, 0)
+            self.assertIn("PUBLISH BLOCKED", res_dirty.stderr)
+            cnt = subprocess.run(["git", "-C", str(repo), "rev-list", "--count", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+            self.assertEqual(cnt, "1")
+
+            # 2) Forbidden pre-staged file must abort publish.
+            (repo / "00_SYSTEM_SPEC.md").write_text("forbidden", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "00_SYSTEM_SPEC.md"], check=True)
+            cmd_iso = f"source '{REPO_ROOT}/lib/common.sh'; source '{REPO_ROOT}/lib/publish.sh'; publish_artifacts '{repo}' 'abcdef123' 'green' 0 0 ''"
+            res_iso = subprocess.run(["bash", "-c", cmd_iso], capture_output=True, text=True)
+            self.assertNotEqual(res_iso.returncode, 0)
+            self.assertIn("isolation guard", res_iso.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
