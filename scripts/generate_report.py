@@ -157,7 +157,8 @@ def render_html(rows: list[dict[str, Any]]) -> str:
             "</div>"
         )
         charts_html = ""
-        history_html = '<tr><td colspan="7" class="muted">No runs recorded yet.</td></tr>'
+        history_html = '<tr><td colspan="9" class="muted">No runs recorded yet.</td></tr>'
+        env_card_html = ""
     else:
         latest = rows[-1]
         st = latest["status"]
@@ -249,22 +250,73 @@ def render_html(rows: list[dict[str, Any]]) -> str:
             + f"</div></div>{''.join(chart_blocks)}</div>"
         )
 
+        # Build Environment & Pinned Model SHA-256 card for instant maintainer triage.
+        lat_alpha = latest["environment"]["alpha"]
+        lat_bravo = latest["environment"]["bravo"]
+        lat_dpm = lat_alpha["amdgpu_dpm"]
+        lat_bclk = lat_bravo["clocks"]
+        bravo_clk_desc = (
+            f"locked {lat_bclk['lock_mhz']:.0f} MHz" if lat_bclk.get("locked") and lat_bclk.get("lock_mhz") is not None else "unlocked"
+        )
+        bravo_plim = f"{lat_bclk['power_limit_w']:.0f} W" if lat_bclk.get("power_limit_w") is not None else "—"
+        sclk_desc = (
+            f"sclk={_fmt_num(lat_dpm.get('sclk_active_mhz'), 0)}/{_fmt_num(lat_dpm.get('sclk_ceiling_mhz'), 0)} MHz, "
+            f"mclk={_fmt_num(lat_dpm.get('mclk_active_mhz'), 0)} MHz"
+        )
+        model_rows = []
+        for mid, minfo in sorted(latest.get("models", {}).items()):
+            model_rows.append(
+                f"<tr><td><code>{html.escape(mid)}</code></td>"
+                f"<td><code>{html.escape(minfo['filename'])}</code></td>"
+                f"<td><code>{html.escape(minfo['quant'])}</code></td>"
+                f"<td><code>{html.escape(minfo['sha256'])}</code></td></tr>"
+            )
+        env_card_html = (
+            '<div class="card">'
+            '<div class="card-head"><h2>Environment &amp; Pinned Model SHA-256s</h2>'
+            f'<span class="sub">Snapshot for <code>{html.escape(latest["llama_cpp_short_sha"])}</code></span></div>'
+            '<div class="table-wrap" style="margin-bottom:14px;"><table>'
+            '<thead><tr><th>Component</th><th>Alpha (RX 9070 XT 16GB / gfx1201)</th><th>Bravo (RTX 3080 12GB Baseline)</th></tr></thead>'
+            '<tbody>'
+            f'<tr><td>Kernel</td><td><code>{html.escape(lat_alpha["kernel"])}</code></td><td><code>{html.escape(lat_bravo["kernel"])}</code></td></tr>'
+            f'<tr><td>linux-firmware</td><td><code>{html.escape(lat_alpha["linux_firmware"])}</code></td><td><code>{html.escape(lat_bravo["linux_firmware"])}</code></td></tr>'
+            f'<tr><td>Compute Stack</td><td>ROCm <code>{html.escape(lat_alpha["rocm_version"])}</code> · Mesa <code>{html.escape(lat_alpha["mesa_version"])}</code></td>'
+            f'<td>CUDA <code>{html.escape(lat_bravo["cuda_version"])}</code> · Driver <code>{html.escape(lat_bravo["nvidia_driver"])}</code></td></tr>'
+            f'<tr><td>Clock / Power State</td><td><code>{html.escape(lat_dpm["performance_level"])}</code> (pinned={str(lat_dpm["pinned"]).lower()}, {html.escape(sclk_desc)})</td>'
+            f'<td>{html.escape(bravo_clk_desc)} · {html.escape(bravo_plim)} cap</td></tr>'
+            '</tbody></table></div>'
+            '<div class="table-wrap"><table>'
+            '<thead><tr><th>Model ID</th><th>Filename</th><th>Quant</th><th>SHA-256</th></tr></thead>'
+            f'<tbody>{"".join(model_rows)}</tbody></table></div></div>'
+        )
+
         hist_rows = []
         for row in reversed(rows):
+            full_sha = html.escape(row["llama_cpp_sha"])
             ssha = html.escape(row["llama_cpp_short_sha"])
             st_r = row["status"]
             alpha = row["environment"]["alpha"]
+            bravo = row["environment"]["bravo"]
             dpm = alpha["amdgpu_dpm"]
-            reg_cnt = len(row.get("regressions", []))
+            regs = row.get("regressions", [])
+            hard_regs = [r for r in regs if r.get("kind") in ("crash", "build_fail", "perf_regression")]
+            drift_notes = [r for r in regs if r.get("kind") == "drift"]
+            drift_title = html.escape(
+                "; ".join(f"{d['lane']}/{d['model_id']} ΔPPL={d['curr_value']}" for d in drift_notes)
+                or "No drift notes exceeding warn threshold"
+            )
             hist_rows.append(
                 f'<tr id="run-{ssha}">'
-                f'<td><a href="#run-{ssha}"><code>{ssha}</code></a></td>'
+                f'<td><a href="#run-{ssha}" title="Row permalink"><code>{ssha}</code></a> '
+                f'<a href="https://github.com/ggml-org/llama.cpp/commit/{full_sha}" class="muted" title="View upstream llama.cpp commit">↗</a></td>'
                 f'<td>{html.escape(row["timestamp_utc"])}</td>'
                 f'<td><span class="pill {st_r}">{html.escape(st_r.upper())}</span></td>'
                 f'<td><code>{html.escape(alpha["kernel"])}</code></td>'
                 f'<td><code>{html.escape(alpha["rocm_version"])}</code> / <code>{html.escape(alpha["mesa_version"])}</code></td>'
+                f'<td><code>{html.escape(bravo["cuda_version"])}</code> / <code>{html.escape(bravo["nvidia_driver"])}</code></td>'
                 f'<td><code>{html.escape(dpm["performance_level"])}</code> (pinned={str(dpm["pinned"]).lower()})</td>'
-                f'<td class="num">{reg_cnt}</td>'
+                f'<td class="num">{len(hard_regs)}</td>'
+                f'<td class="num" title="{drift_title}">{len(drift_notes)}</td>'
                 "</tr>"
             )
         history_html = "".join(hist_rows)
@@ -366,12 +418,13 @@ def render_html(rows: list[dict[str, Any]]) -> str:
       </div>
     </header>
     {latest_section}
+    {env_card_html}
     {charts_html}
     <div class="card">
       <div class="card-head"><h2>Run History</h2><span class="sub">{len(rows)} recorded run(s)</span></div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>llama.cpp SHA</th><th>Timestamp (UTC)</th><th>Status</th><th>Kernel</th><th>ROCm / Mesa</th><th>amdgpu DPM</th><th>Alerts</th></tr></thead>
+          <thead><tr><th>llama.cpp SHA</th><th>Timestamp (UTC)</th><th>Status</th><th>Kernel</th><th>ROCm / Mesa</th><th>CUDA / Driver</th><th>amdgpu DPM</th><th>Regressions</th><th>Drift</th></tr></thead>
           <tbody>{history_html}</tbody>
         </table>
       </div>

@@ -347,6 +347,11 @@ class TestGenerateReport(unittest.TestCase):
         self.assertIn('id="run-111111111"', html_doc)
         self.assertIn('id="run-222222222"', html_doc)
         self.assertIn("<svg", html_doc)
+        self.assertIn("Environment &amp; Pinned Model SHA-256s", html_doc)
+        self.assertIn("https://github.com/ggml-org/llama.cpp/commit/" + "2" * 40, html_doc)
+        self.assertIn("<th>CUDA / Driver</th>", html_doc)
+        self.assertIn("<th>Regressions</th>", html_doc)
+        self.assertIn("<th>Drift</th>", html_doc)
 
         with tempfile.TemporaryDirectory() as tmp:
             rm = Path(tmp) / "README.md"
