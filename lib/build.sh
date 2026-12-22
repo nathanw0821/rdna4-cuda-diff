@@ -64,7 +64,16 @@ build_alpha_lane() {
   fi
 
   log_info "[${lane}] Configuring & building ${TARGET_SHORT_SHA}..."
-  if ! cmake "${cmake_args[@]}" >"$logf" 2>&1; then
+  if [[ "$lane" == "alpha-rocm" ]]; then
+    local hip_cxx hip_path
+    hip_cxx="$(hipconfig -l)/clang"
+    hip_path="$(hipconfig -R)"
+    if ! HIPCXX="$hip_cxx" HIP_PATH="$hip_path" cmake "${cmake_args[@]}" >"$logf" 2>&1; then
+      log_err "[${lane}] cmake configure failed (see ${logf})"
+      mark_dirty "build_failed:${lane}"
+      return 1
+    fi
+  elif ! cmake "${cmake_args[@]}" >"$logf" 2>&1; then
     log_err "[${lane}] cmake configure failed (see ${logf})"
     mark_dirty "build_failed:${lane}"
     return 1

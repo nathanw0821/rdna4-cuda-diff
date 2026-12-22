@@ -64,6 +64,10 @@ discover_environment() {
 
   if bravo_ssh "true" >/dev/null 2>&1; then
     log_info "Bravo SSH connectivity OK (${BRAVO_HOST})"
+    BRAVO_HOME="$(bravo_ssh 'printf %s "$HOME"')"
+    BRAVO_WORK_DIR="${BRAVO_WORK_DIR/\$HOME/$BRAVO_HOME}"
+    BRAVO_MODEL_DIR="${BRAVO_MODEL_DIR/\$HOME/$BRAVO_HOME}"
+    log_info "Resolved Bravo paths: work=${BRAVO_WORK_DIR}, models=${BRAVO_MODEL_DIR}"
   else
     log_err "Cannot connect to Bravo over SSH (${BRAVO_HOST}). Check cable/alias/keys."
     return 1

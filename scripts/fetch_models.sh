@@ -97,6 +97,11 @@ if [[ "$DISCOVER_ONLY" -eq 1 ]]; then
 fi
 
 mkdir -p "$ALPHA_MODEL_DIR"
+if [[ "$SKIP_SYNC" -eq 0 ]]; then
+  BRAVO_HOME="$(bravo_ssh 'printf %s "$HOME"')"
+  BRAVO_MODEL_DIR="${BRAVO_MODEL_DIR/\$HOME/$BRAVO_HOME}"
+  log_info "Resolved Bravo model dir: ${BRAVO_MODEL_DIR}"
+fi
 log_section "Fetching Pinned Models into ${ALPHA_MODEL_DIR}"
 
 count="$(jq '.models | length' "$MODELS_CFG")"
