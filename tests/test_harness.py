@@ -398,5 +398,29 @@ class TestPublishGuards(unittest.TestCase):
             self.assertIn("isolation guard", res_iso.stderr)
 
 
+class TestBuildPruning(unittest.TestCase):
+    def test_prune_builds_dir_keeps_newest_and_active(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bdir = Path(tmp) / "builds"
+            bdir.mkdir()
+            # Five SHA build dirs ordered oldest -> newest by mtime.
+            shas = ["111111111", "222222222", "333333333", "444444444", "555555555"]
+            for idx, s in enumerate(shas):
+                d = bdir / s
+                d.mkdir()
+                ts = 1700000000 + idx * 100
+                os.utime(d, (ts, ts))
+            # Non-SHA directory must never be touched.
+            (bdir / "keep-me-notes").mkdir()
+
+            # Active SHA is oldest (111111111); keep=3 must retain 111111111 + two newest (555555555, 444444444).
+            cmd = f"source '{REPO_ROOT}/lib/common.sh'; source '{REPO_ROOT}/lib/build.sh'; prune_builds_dir '{bdir}' 3 '111111111' 'test'"
+            res = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, check=True)
+            remaining = sorted(p.name for p in bdir.iterdir())
+            self.assertEqual(remaining, ["111111111", "444444444", "555555555", "keep-me-notes"])
+            self.assertIn("Pruned old build dir: 222222222", res.stdout)
+            self.assertIn("Pruned old build dir: 333333333", res.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

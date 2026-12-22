@@ -35,6 +35,7 @@ REGRESSION_THRESHOLD_PCT="${REGRESSION_THRESHOLD_PCT:-10.0}"
 PPL_DRIFT_WARN_THRESHOLD="${PPL_DRIFT_WARN_THRESHOLD:-0.05}"
 GITHUB_PAGES_BASE_URL="${GITHUB_PAGES_BASE_URL:-https://nathanw0821.github.io/rdna4-cuda-diff}"
 USE_CCACHE="${USE_CCACHE:-1}"
+KEEP_BUILD_SHAS="${KEEP_BUILD_SHAS:-3}"
 AUTO_PUBLISH="${AUTO_PUBLISH:-0}"
 
 # shellcheck source=lib/common.sh
@@ -178,6 +179,7 @@ else
       mark_dirty "build_failed:bravo-cuda"
     fi
   fi
+  prune_old_builds
 fi
 
 # 6. Collect model list

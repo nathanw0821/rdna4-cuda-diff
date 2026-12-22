@@ -133,3 +133,92 @@ lane_bin_dir() {
     echo "${ALPHA_WORK_DIR}/builds/${TARGET_SHORT_SHA}/${lane}/bin"
   fi
 }
+
+prune_builds_dir() {
+  local builds_dir="$1"
+  local keep="${2:-3}"
+  local cur_sha="${3:-}"
+  local label="${4:-local}"
+
+  python3 - "$builds_dir" "$keep" "$cur_sha" "$label" <<'PY'
+import re, shutil, sys
+from pathlib import Path
+
+builds_dir = Path(sys.argv[1]).resolve()
+keep = max(int(sys.argv[2]), 1)
+cur_sha = sys.argv[3]
+label = sys.argv[4]
+
+if not builds_dir.is_dir():
+    raise SystemExit(0)
+
+sha_re = re.compile(r"^[0-9a-f]{7,12}$")
+entries = [
+    p for p in builds_dir.iterdir()
+    if p.is_dir() and not p.is_symlink() and sha_re.match(p.name)
+]
+entries.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+
+kept = set()
+if cur_sha and any(p.name == cur_sha for p in entries):
+    kept.add(cur_sha)
+for p in entries:
+    if len(kept) >= keep:
+        break
+    kept.add(p.name)
+
+for p in entries:
+    if p.name not in kept and p.parent.resolve() == builds_dir:
+        shutil.rmtree(p)
+        print(f"[{label}] Pruned old build dir: {p.name}")
+PY
+}
+
+prune_old_builds() {
+  local keep="${KEEP_BUILD_SHAS:-3}"
+  local out
+  if out="$(prune_builds_dir "${ALPHA_WORK_DIR}/builds" "$keep" "${TARGET_SHORT_SHA:-}" "alpha" 2>&1)"; then
+    [[ -n "$out" ]] && log_info "$out"
+  else
+    log_warn "Alpha build pruning failed: ${out}"
+  fi
+
+  local b_out
+  if b_out="$(bravo_ssh "python3 - '${BRAVO_WORK_DIR}/builds' '${keep}' '${TARGET_SHORT_SHA:-}' 'bravo'" <<'PY'
+import re, shutil, sys
+from pathlib import Path
+
+builds_dir = Path(sys.argv[1]).resolve()
+keep = max(int(sys.argv[2]), 1)
+cur_sha = sys.argv[3]
+label = sys.argv[4]
+
+if not builds_dir.is_dir():
+    raise SystemExit(0)
+
+sha_re = re.compile(r"^[0-9a-f]{7,12}$")
+entries = [
+    p for p in builds_dir.iterdir()
+    if p.is_dir() and not p.is_symlink() and sha_re.match(p.name)
+]
+entries.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+
+kept = set()
+if cur_sha and any(p.name == cur_sha for p in entries):
+    kept.add(cur_sha)
+for p in entries:
+    if len(kept) >= keep:
+        break
+    kept.add(p.name)
+
+for p in entries:
+    if p.name not in kept and p.parent.resolve() == builds_dir:
+        shutil.rmtree(p)
+        print(f"[{label}] Pruned old build dir: {p.name}")
+PY
+)"; then
+    [[ -n "$b_out" ]] && log_info "$b_out"
+  else
+    log_warn "Bravo build pruning failed"
+  fi
+}
