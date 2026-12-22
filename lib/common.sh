@@ -68,7 +68,11 @@ install_traps() {
 }
 
 bravo_ssh() {
-  ssh -o BatchMode=yes -o ConnectTimeout=5 "${BRAVO_HOST:-bravo}" "$@"
+  local cmd="$*"
+  local b64
+  b64="$(printf '%s' "$cmd" | base64 -w0)"
+  ssh -o BatchMode=yes -o ConnectTimeout=5 "${BRAVO_HOST:-bravo}" \
+    "bash -lc 'eval \"\$(printf %s ${b64} | base64 -d)\"'"
 }
 
 json_array_from_args() {
