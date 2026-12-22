@@ -115,17 +115,17 @@ run_single_lane_model() {
         ttft_ms="$(printf '%s' "$parsed_c" | jq -r '.ttft_ms // "null"')"
       fi
 
-      # 3) Perplexity drift check on fixed corpus
-      local ppl_out="${out_dir}/ppl.txt" ppl_err="${out_dir}/ppl.err"
+      # 3) Perplexity drift check on fixed corpus (Final estimate is printed on stderr)
+      local ppl_out="${out_dir}/ppl.txt"
       local corpus_local="${REPO_ROOT}/config/ppl_corpus.txt"
       if [[ "$lane" == "bravo-cuda" ]]; then
         local corpus_remote="${BRAVO_WORK_DIR}/ppl_corpus.txt"
         scp -q "$corpus_local" "${BRAVO_HOST}:${corpus_remote}" || true
-        if bravo_ssh "timeout 300 '${bdir}/llama-perplexity' -m '${model_path}' -f '${corpus_remote}' -c 512 --chunks 4 -ngl ${BENCH_NGL:-99} -fa on </dev/null" >"$ppl_out" 2>"$ppl_err"; then
+        if bravo_ssh "timeout 300 '${bdir}/llama-perplexity' -m '${model_path}' -f '${corpus_remote}' -c 512 --chunks 4 -ngl ${BENCH_NGL:-99} -fa on </dev/null" >"$ppl_out" 2>&1; then
           ppl_value="$(python3 "${REPO_ROOT}/scripts/parse_metrics.py" perplexity "$ppl_out" | jq -r '.ppl_value // "null"')"
         fi
       else
-        if env $env_prefix timeout 300 "${bdir}/llama-perplexity" -m "$model_path" -f "$corpus_local" -c 512 --chunks 4 -ngl "${BENCH_NGL:-99}" -fa on </dev/null >"$ppl_out" 2>"$ppl_err"; then
+        if env $env_prefix timeout 300 "${bdir}/llama-perplexity" -m "$model_path" -f "$corpus_local" -c 512 --chunks 4 -ngl "${BENCH_NGL:-99}" -fa on </dev/null >"$ppl_out" 2>&1; then
           ppl_value="$(python3 "${REPO_ROOT}/scripts/parse_metrics.py" perplexity "$ppl_out" | jq -r '.ppl_value // "null"')"
         fi
       fi
@@ -152,7 +152,7 @@ with open(sys.argv[1], encoding="utf-8", errors="replace") as f:
             peak = max(peak, float(parts[0]))
         except ValueError:
             pass
-        if len(parts) >= 3 and ("Active" in parts[1] or "Active" in parts[2]):
+        if len(parts) >= 3 and (parts[1].strip().lower() == "active" or parts[2].strip().lower() == "active"):
             throttled = True
 print(f"{peak:.1f}" if peak > 0 else "null", "true" if throttled else "false")
 PY

@@ -12,7 +12,7 @@
       "download_url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
       "approx_size_gb": 4.68,
       "ctx_size": 4096,
-      "sha256": null,
+      "sha256": "65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423",
       "notes": "Dense 7B baseline workload (Q4_K_M)."
     },
     {
@@ -25,7 +25,7 @@
       "download_url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q8_0.gguf",
       "approx_size_gb": 8.10,
       "ctx_size": 4096,
-      "sha256": null,
+      "sha256": "9c6a6e61664446321d9c0dd7ee28a0d03914277609e21bc0e1fce4abe780ce1b",
       "notes": "Same dense 7B architecture in Q8_0 to isolate quant/dequant kernel changes and exercise ~10 GB VRAM on RTX 3080 12 GB."
     },
     {
@@ -38,7 +38,7 @@
       "download_url": "https://huggingface.co/bartowski/OLMoE-1B-7B-0924-Instruct-GGUF/resolve/main/OLMoE-1B-7B-0924-Instruct-Q4_K_M.gguf",
       "approx_size_gb": 4.22,
       "ctx_size": 4096,
-      "sha256": null,
+      "sha256": "3bd9ec48045f526508956ef663c5c11dbb3ef791a06f4e10a6be88379c40e1fe",
       "local_override_env": "MOE_LOCAL_GGUF",
       "notes": "Sparse Mixture-of-Experts workload isolating routed-expert matmul and gather/scatter paths. Set MOE_LOCAL_GGUF to substitute a local equivalent."
     }

@@ -14,6 +14,9 @@ BRAVO_VARIANCE_PCT="null"
 
 restore_alpha_clocks() {
   local dev="/sys/class/drm/${ALPHA_DRM_CARD}/device"
+  if [[ -n "$ALPHA_DRM_CARD" && -f "$dev/pp_power_profile_mode" ]]; then
+    printf '0\n' | sudo -n tee "$dev/pp_power_profile_mode" >/dev/null 2>&1 || true
+  fi
   if [[ -n "$ALPHA_DRM_CARD" && -f "$dev/power_dpm_force_performance_level" ]]; then
     log_info "Restoring Alpha ${ALPHA_DRM_CARD} amdgpu DPM to '${ALPHA_ORIG_DPM_LEVEL}'"
     printf '%s\n' "$ALPHA_ORIG_DPM_LEVEL" | sudo -n tee "$dev/power_dpm_force_performance_level" >/dev/null 2>&1 \
@@ -64,6 +67,14 @@ pin_alpha_clocks() {
   if [[ -f "$dev/pp_dpm_mclk" ]]; then
     if ! printf '%s\n' "$mclk_step" | sudo -n tee "$dev/pp_dpm_mclk" >/dev/null 2>&1; then
       log_warn "Could not lock pp_dpm_mclk to step ${mclk_step} (continuing with sclk pinned)"
+    fi
+  fi
+
+  if [[ -f "$dev/pp_power_profile_mode" ]]; then
+    if printf '5\n' | sudo -n tee "$dev/pp_power_profile_mode" >/dev/null 2>&1; then
+      log_info "Selected Alpha amdgpu power profile: 5 (COMPUTE)"
+    else
+      log_warn "Could not select pp_power_profile_mode=5 (COMPUTE); continuing with current profile"
     fi
   fi
 
@@ -164,9 +175,9 @@ run_gpu_warmup() {
   start_ts="$(date +%s)"
   while true; do
     if [[ "$lane" == "bravo-cuda" ]]; then
-      bravo_ssh "'$bench_bin' -m '$model_path' -p 256 -n 32 -ngl 99 -fa 1 -r 1 >/dev/null 2>&1" || break
+      bravo_ssh "'$bench_bin' -m '$model_path' -p ${BENCH_PP:-512} -n ${BENCH_TG:-128} -ngl 99 -fa 1 -r 1 >/dev/null 2>&1" || break
     else
-      env $env_prefix "$bench_bin" -m "$model_path" -p 256 -n 32 -ngl 99 -fa 1 -r 1 >/dev/null 2>&1 || break
+      env $env_prefix "$bench_bin" -m "$model_path" -p "${BENCH_PP:-512}" -n "${BENCH_TG:-128}" -ngl "${BENCH_NGL:-99}" -fa 1 -r 1 >/dev/null 2>&1 || break
     fi
     now_ts="$(date +%s)"
     if (( now_ts - start_ts >= secs )); then

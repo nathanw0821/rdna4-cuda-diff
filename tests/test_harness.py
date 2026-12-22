@@ -239,11 +239,33 @@ class TestParseMetrics(unittest.TestCase):
         p = parse_metrics.parse_perplexity_output("Final estimate: PPL = 5.4321 +/- 0.1234")
         self.assertEqual(p["ppl_value"], 5.4321)
 
+        # Real llama-perplexity stderr format with inline timestamp prefix.
+        p_stderr = parse_metrics.parse_perplexity_output(
+            "0.01.584.575 I perplexity: 0.35 seconds per pass - ETA 0.01.594.733 I Final estimate: PPL = 24.2837 +/- 3.00731"
+        )
+        self.assertEqual(p_stderr["ppl_value"], 24.2837)
+
         d = parse_metrics.compute_drift("a b c d", "a x c d", 5.40, 5.45)
         self.assertEqual(d["token_mismatch_count"], 1)
         self.assertEqual(d["total_tokens_compared"], 4)
         self.assertFalse(d["exact_match"])
         self.assertAlmostEqual(d["ppl_delta"], 0.05)
+
+    def test_bravo_thermal_throttle_exact_match(self) -> None:
+        # Mirrors the exact parsing logic in lib/bench.sh so "Not Active" never trips True.
+        def parse_throttle(lines: list[str]) -> bool:
+            throttled = False
+            for line in lines:
+                parts = [p.strip() for p in line.split(",")]
+                if len(parts) >= 3 and (
+                    parts[1].strip().lower() == "active" or parts[2].strip().lower() == "active"
+                ):
+                    throttled = True
+            return throttled
+
+        self.assertFalse(parse_throttle(["5708, Not Active, Not Active"]))
+        self.assertTrue(parse_throttle(["5708, Not Active, Active"]))
+        self.assertTrue(parse_throttle(["5708, Active, Not Active"]))
 
 
 class TestRegressionAndIssue(unittest.TestCase):
