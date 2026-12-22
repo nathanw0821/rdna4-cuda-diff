@@ -12,7 +12,19 @@ A standalone, CLI-only, manual-first daily differential benchmark harness tracki
 ## Latest Summary
 
 <!-- BENCHMARK_TABLE_START -->
-_No benchmark runs recorded yet. Run `./run_diff.sh` after installing toolchains and fetching models to populate `results/history.jsonl`, `docs/index.html`, and this table._
+**Latest run:** `471dec17a` · Status: **GREEN** · UTC: `2026-12-22T15:32:26Z` · `amdgpu` level: `manual` (`pinned=True`)
+
+| Model | Lane | Status | PP tok/s | TG tok/s | TTFT (ms) | Peak VRAM (MiB) | PPL Δ vs CUDA |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `dense-7b-q4` | `bravo-cuda` | `pass` | 4808.1 | 116.4 | 29.5 | 5708 | baseline |
+| `dense-7b-q4` | `alpha-vulkan` | `pass` | 4074.2 | 119.4 | 57.4 | 5880 | 0.0759 |
+| `dense-7b-q4` | `alpha-rocm` | `pass` | 3663.3 | 106.2 | 44.5 | 6184 | 0.0209 |
+| `dense-7b-q8` | `bravo-cuda` | `pass` | 5109.9 | 87.4 | 25.9 | 8704 | baseline |
+| `dense-7b-q8` | `alpha-vulkan` | `pass` | 4239.2 | 75.9 | 43.6 | 8996 | 0.0142 |
+| `dense-7b-q8` | `alpha-rocm` | `pass` | 4826.6 | 67.6 | 62.1 | 9196 | 0.0226 |
+| `moe-7b-q4` | `bravo-cuda` | `pass` | 15963.5 | 573.6 | 65.6 | 5600 | baseline |
+| `moe-7b-q4` | `alpha-vulkan` | `pass` | 12587.6 | 537.9 | 62.5 | 5765 | 0.0780 |
+| `moe-7b-q4` | `alpha-rocm` | `pass` | 11468.8 | 277.5 | 47.8 | 6190 | 0.0780 |
 <!-- BENCHMARK_TABLE_END -->
 
 ## Orthogonal Model Matrix (`config/models.json`)
