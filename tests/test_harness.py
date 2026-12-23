@@ -248,8 +248,13 @@ class TestParseMetrics(unittest.TestCase):
         d = parse_metrics.compute_drift("a b c d", "a x c d", 5.40, 5.45)
         self.assertEqual(d["token_mismatch_count"], 1)
         self.assertEqual(d["total_tokens_compared"], 4)
+        self.assertEqual(d["first_divergence_token"], 2)
         self.assertFalse(d["exact_match"])
         self.assertAlmostEqual(d["ppl_delta"], 0.05)
+
+        d_exact = parse_metrics.compute_drift("same text", "same text", 5.40, 5.40)
+        self.assertIsNone(d_exact["first_divergence_token"])
+        self.assertTrue(d_exact["exact_match"])
 
     def test_bravo_thermal_throttle_exact_match(self) -> None:
         # Mirrors the exact parsing logic in lib/bench.sh so "Not Active" never trips True.
@@ -269,6 +274,24 @@ class TestParseMetrics(unittest.TestCase):
 
 
 class TestRegressionAndIssue(unittest.TestCase):
+    def test_relative_ppl_drift_threshold(self) -> None:
+        prev = make_sample_row(sha="1" * 40, short_sha="111111111")
+        # 0.078 / 43.5 = 0.18% -> below 0.5% warn threshold (should NOT emit drift item).
+        curr_ok = make_sample_row(sha="2" * 40, short_sha="222222222", ppl_delta=0.078)
+        curr_ok["lanes"][0]["drift_vs_cuda"]["ppl_value"] = 43.5
+        curr_ok["lanes"][2]["drift_vs_cuda"]["ppl_value"] = 43.578
+        regs_ok = analyze_regression.detect_regressions(curr_ok, prev, ppl_drift_warn_pct=0.5)
+        self.assertEqual([r for r in regs_ok if r["kind"] == "drift"], [])
+
+        # 0.50 / 43.5 = 1.15% -> above 0.5% warn threshold (MUST emit drift item).
+        curr_warn = make_sample_row(sha="3" * 40, short_sha="333333333", ppl_delta=0.50)
+        curr_warn["lanes"][0]["drift_vs_cuda"]["ppl_value"] = 43.5
+        curr_warn["lanes"][2]["drift_vs_cuda"]["ppl_value"] = 44.0
+        regs_warn = analyze_regression.detect_regressions(curr_warn, prev, ppl_drift_warn_pct=0.5)
+        drift_items = [r for r in regs_warn if r["kind"] == "drift"]
+        self.assertEqual(len(drift_items), 1)
+        self.assertGreater(drift_items[0]["delta_pct"], 1.0)
+
     def test_green_run_no_issue(self) -> None:
         prev = make_sample_row(sha="1" * 40, short_sha="111111111")
         curr = make_sample_row(sha="2" * 40, short_sha="222222222", pp_rocm=1180.0)
@@ -352,6 +375,12 @@ class TestGenerateReport(unittest.TestCase):
         self.assertIn("<th>CUDA / Driver</th>", html_doc)
         self.assertIn("<th>Regressions</th>", html_doc)
         self.assertIn("<th>Drift</th>", html_doc)
+        self.assertIn("±3.5", html_doc)
+        self.assertIn("ceiling 2400 MHz", html_doc)
+        rows[1]["lanes"][2]["drift_vs_cuda"]["first_divergence_token"] = 17
+        rows[1]["lanes"][2]["drift_vs_cuda"]["exact_match"] = False
+        html_div = generate_report.render_html(rows)
+        self.assertIn("div@tok 17", html_div)
 
         with tempfile.TemporaryDirectory() as tmp:
             rm = Path(tmp) / "README.md"

@@ -95,6 +95,14 @@ def compute_drift(
     length_mismatches = max_len - min_len
     total_mismatches = positional_mismatches + length_mismatches
 
+    first_div: int | None = None
+    for i in range(min_len):
+        if base_tokens[i] != cand_tokens[i]:
+            first_div = i + 1
+            break
+    if first_div is None and length_mismatches > 0:
+        first_div = min_len + 1
+
     ppl_delta = None
     if baseline_ppl is not None and candidate_ppl is not None:
         ppl_delta = round(abs(candidate_ppl - baseline_ppl), 4)
@@ -102,6 +110,7 @@ def compute_drift(
     return {
         "token_mismatch_count": total_mismatches,
         "total_tokens_compared": max_len,
+        "first_divergence_token": first_div,
         "exact_match": total_mismatches == 0,
         "ppl_value": round(candidate_ppl, 4) if candidate_ppl is not None else None,
         "ppl_delta": ppl_delta,

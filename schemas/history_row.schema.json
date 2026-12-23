@@ -161,6 +161,7 @@
             "properties": {
               "token_mismatch_count": { "type": ["integer", "null"] },
               "total_tokens_compared": { "type": ["integer", "null"] },
+              "first_divergence_token": { "type": ["integer", "null"] },
               "exact_match": { "type": ["boolean", "null"] },
               "ppl_value": { "type": ["number", "null"] },
               "ppl_delta": { "type": ["number", "null"] }

@@ -29,10 +29,10 @@ BRAVO_LOCK_CLOCK="${BRAVO_LOCK_CLOCK:-1755}"
 WARMUP_SECONDS="${WARMUP_SECONDS:-10}"
 BENCH_PP="${BENCH_PP:-512}"
 BENCH_TG="${BENCH_TG:-128}"
-BENCH_REPS="${BENCH_REPS:-3}"
+BENCH_REPS="${BENCH_REPS:-5}"
 BENCH_NGL="${BENCH_NGL:-99}"
 REGRESSION_THRESHOLD_PCT="${REGRESSION_THRESHOLD_PCT:-10.0}"
-PPL_DRIFT_WARN_THRESHOLD="${PPL_DRIFT_WARN_THRESHOLD:-0.05}"
+PPL_DRIFT_WARN_PCT="${PPL_DRIFT_WARN_PCT:-0.5}"
 GITHUB_PAGES_BASE_URL="${GITHUB_PAGES_BASE_URL:-https://nathanw0821.github.io/rdna4-cuda-diff}"
 USE_CCACHE="${USE_CCACHE:-1}"
 KEEP_BUILD_SHAS="${KEEP_BUILD_SHAS:-3}"
@@ -248,7 +248,7 @@ python3 "${REPO_ROOT}/scripts/analyze_regression.py" \
   --llama-repo "$ALPHA_LLAMA_SRC" \
   --reports-dir "${REPO_ROOT}/reports" \
   --threshold-pct "$REGRESSION_THRESHOLD_PCT" \
-  --ppl-drift-warn "$PPL_DRIFT_WARN_THRESHOLD" \
+  --ppl-drift-warn-pct "$PPL_DRIFT_WARN_PCT" \
   --pages-base-url "$GITHUB_PAGES_BASE_URL"
 
 python3 "${REPO_ROOT}/scripts/validate_schema.py" "$ROW_JSON"

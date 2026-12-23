@@ -46,14 +46,21 @@ def detect_regressions(
     current_row: dict[str, Any],
     prev_row: dict[str, Any] | None,
     threshold_pct: float = 10.0,
-    ppl_drift_warn: float = 0.05,
+    ppl_drift_warn_pct: float = 0.5,
 ) -> list[dict[str, Any]]:
-    """Compare current_row against prev_row for crashes, >threshold_pct perf drops, and drift."""
+    """Compare current_row against prev_row for crashes, >threshold_pct perf drops, and relative PPL drift."""
     regressions: list[dict[str, Any]] = []
     prev_map: dict[tuple[str, str], dict[str, Any]] = {}
     if prev_row is not None:
         for entry in prev_row.get("lanes", []):
             prev_map[(entry["lane"], entry["model_id"])] = entry
+
+    cuda_ppl_map: dict[str, float] = {}
+    for entry in current_row.get("lanes", []):
+        if entry.get("lane") == "bravo-cuda":
+            pv = (entry.get("drift_vs_cuda") or {}).get("ppl_value")
+            if pv is not None and pv > 0:
+                cuda_ppl_map[entry["model_id"]] = float(pv)
 
     for curr in current_row.get("lanes", []):
         lane = curr["lane"]
@@ -130,18 +137,21 @@ def detect_regressions(
         if lane != "bravo-cuda":
             drift = curr.get("drift_vs_cuda") or {}
             ppl_delta = drift.get("ppl_delta")
-            if ppl_delta is not None and ppl_delta > ppl_drift_warn:
-                regressions.append(
-                    {
-                        "lane": lane,
-                        "model_id": model_id,
-                        "metric": "ppl_delta",
-                        "prev_value": 0.0,
-                        "curr_value": ppl_delta,
-                        "delta_pct": None,
-                        "kind": "drift",
-                    }
-                )
+            ref_ppl = cuda_ppl_map.get(model_id) or drift.get("ppl_value")
+            if ppl_delta is not None and ref_ppl is not None and ref_ppl > 0:
+                rel_pct = round((float(ppl_delta) / float(ref_ppl)) * 100.0, 3)
+                if rel_pct > ppl_drift_warn_pct:
+                    regressions.append(
+                        {
+                            "lane": lane,
+                            "model_id": model_id,
+                            "metric": "ppl_delta",
+                            "prev_value": 0.0,
+                            "curr_value": ppl_delta,
+                            "delta_pct": rel_pct,
+                            "kind": "drift",
+                        }
+                    )
 
     return regressions
 
@@ -320,7 +330,7 @@ def analyze_row(
     llama_repo: str | Path | None = None,
     reports_dir: str | Path | None = None,
     threshold_pct: float = 10.0,
-    ppl_drift_warn: float = 0.05,
+    ppl_drift_warn_pct: float = 0.5,
     pages_base_url: str = "https://nathanw0821.github.io/rdna4-cuda-diff",
 ) -> tuple[dict[str, Any], str]:
     """Mutate a copy of row with regressions/suspect_commits/issue_template_path and return (row, alert_text)."""
@@ -329,7 +339,9 @@ def analyze_row(
     prev_row = last_green if last_green is not None else (history[-1] if history else None)
     last_green_sha = last_green["llama_cpp_sha"] if last_green else ""
 
-    regressions = detect_regressions(updated, prev_row, threshold_pct=threshold_pct, ppl_drift_warn=ppl_drift_warn)
+    regressions = detect_regressions(
+        updated, prev_row, threshold_pct=threshold_pct, ppl_drift_warn_pct=ppl_drift_warn_pct
+    )
     updated["regressions"] = regressions
 
     # Hard red conditions: crash, build_fail, or >threshold_pct perf regression.
@@ -377,7 +389,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--llama-repo", default="", help="Path to local ggml-org/llama.cpp git checkout")
     parser.add_argument("--reports-dir", default="reports", help="Directory for generated issue templates")
     parser.add_argument("--threshold-pct", type=float, default=10.0)
-    parser.add_argument("--ppl-drift-warn", type=float, default=0.05)
+    parser.add_argument("--ppl-drift-warn-pct", type=float, default=0.5, help="Warn on relative PPL delta > N%% vs CUDA")
+    parser.add_argument("--ppl-drift-warn", type=float, default=None, help="Deprecated alias (ignored when --ppl-drift-warn-pct is used)")
     parser.add_argument("--pages-base-url", default="https://nathanw0821.github.io/rdna4-cuda-diff")
     args = parser.parse_args(argv)
 
@@ -391,7 +404,7 @@ def main(argv: list[str] | None = None) -> int:
         llama_repo=args.llama_repo or None,
         reports_dir=args.reports_dir,
         threshold_pct=args.threshold_pct,
-        ppl_drift_warn=args.ppl_drift_warn,
+        ppl_drift_warn_pct=args.ppl_drift_warn_pct,
         pages_base_url=args.pages_base_url,
     )
     row_path.write_text(json.dumps(updated, indent=2) + "\n", encoding="utf-8")

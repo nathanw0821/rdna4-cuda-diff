@@ -170,9 +170,9 @@ PY
   fi
 
   # Compute drift vs Bravo CUDA golden baseline if available.
-  local drift_json='{"token_mismatch_count":null,"total_tokens_compared":null,"exact_match":null,"ppl_value":null,"ppl_delta":null}'
+  local drift_json='{"token_mismatch_count":null,"total_tokens_compared":null,"first_divergence_token":null,"exact_match":null,"ppl_value":null,"ppl_delta":null}'
   if [[ "$lane" == "bravo-cuda" ]]; then
-    drift_json="$(python3 -c "import json; v=None if '$ppl_value' in ('null','') else float('$ppl_value'); print(json.dumps({'token_mismatch_count':0,'total_tokens_compared':0,'exact_match':True,'ppl_value':v,'ppl_delta':0.0}))")"
+    drift_json="$(python3 -c "import json; v=None if '$ppl_value' in ('null','') else float('$ppl_value'); print(json.dumps({'token_mismatch_count':0,'total_tokens_compared':0,'first_divergence_token':None,'exact_match':True,'ppl_value':v,'ppl_delta':0.0}))")"
   else
     local base_comp="${run_tmp}/bravo-cuda/${model_id}/completion.txt"
     local base_ppl_file="${run_tmp}/bravo-cuda/${model_id}/ppl.value"

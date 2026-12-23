@@ -11,15 +11,15 @@ Automated, CLI-only daily differential benchmark tracking **`ggml-org/llama.cpp`
 
 | Model | Lane | Status | PP tok/s | TG tok/s | TTFT (ms) | Peak VRAM (MiB) | PPL Δ vs CUDA |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `dense-7b-q4` | `bravo-cuda` | `pass` | 4764.3 | 113.7 | 29.4 | 5704 | baseline |
-| `dense-7b-q4` | `alpha-vulkan` | `pass` | 3928.2 | 114.6 | 59.9 | 5553 | 0.0759 |
-| `dense-7b-q4` | `alpha-rocm` | `pass` | 3693.2 | 107.1 | 44.0 | 5857 | 0.0209 |
-| `dense-7b-q8` | `bravo-cuda` | `pass` | 5094.1 | 87.2 | 26.0 | 8700 | baseline |
-| `dense-7b-q8` | `alpha-vulkan` | `pass` | 4078.4 | 76.7 | 45.2 | 8548 | 0.0142 |
-| `dense-7b-q8` | `alpha-rocm` | `pass` | 4842.3 | 68.8 | 32.9 | 8852 | 0.0226 |
-| `moe-7b-q4` | `bravo-cuda` | `pass` | 15739.9 | 584.4 | 64.1 | 5596 | baseline |
-| `moe-7b-q4` | `alpha-vulkan` | `pass` | 12126.0 | 543.2 | 65.4 | 5421 | 0.0780 |
-| `moe-7b-q4` | `alpha-rocm` | `pass` | 11453.5 | 280.0 | 46.0 | 5747 | 0.0780 |
+| `dense-7b-q4` | `bravo-cuda` | `pass` | 4764.3 ±18.3 | 113.7 ±0.9 | 29.4 | 5704 | baseline |
+| `dense-7b-q4` | `alpha-vulkan` | `pass` | 3928.2 ±10.3 | 114.6 ±0.2 | 59.9 | 5553 | 0.0759 |
+| `dense-7b-q4` | `alpha-rocm` | `pass` | 3693.2 ±89.8 | 107.1 ±0.0 | 44.0 | 5857 | 0.0209 |
+| `dense-7b-q8` | `bravo-cuda` | `pass` | 5094.1 ±17.5 | 87.2 ±0.5 | 26.0 | 8700 | baseline |
+| `dense-7b-q8` | `alpha-vulkan` | `pass` | 4078.4 ±10.7 | 76.7 ±0.0 | 45.2 | 8548 | 0.0142 |
+| `dense-7b-q8` | `alpha-rocm` | `pass` | 4842.3 ±216.2 | 68.8 ±0.0 | 32.9 | 8852 | 0.0226 |
+| `moe-7b-q4` | `bravo-cuda` | `pass` | 15739.9 ±584.0 | 584.4 ±1.8 | 64.1 | 5596 | baseline |
+| `moe-7b-q4` | `alpha-vulkan` | `pass` | 12126.0 ±74.6 | 543.2 ±0.6 | 65.4 | 5421 | 0.0780 |
+| `moe-7b-q4` | `alpha-rocm` | `pass` | 11453.5 ±775.2 | 280.0 ±0.5 | 46.0 | 5747 | 0.0780 |
 <!-- BENCHMARK_TABLE_END -->
 
 ## Hardware Matrix
@@ -48,7 +48,7 @@ Fixed permanently across runs to isolate dense bandwidth, quant/dequant kernels,
   - Alpha: `power_dpm_force_performance_level=manual`, `pp_power_profile_mode=5` (`COMPUTE`), `pp_dpm_sclk` ceiling step `2` (`2400 MHz`), `pp_dpm_mclk` step `5` (`1258 MHz`), restored on exit.
   - Bravo: 3-rep variance probe; locks `nvidia-smi -lgc 1755,1755` when variance exceeds `1.5%` (power-capped at `240 W`), reset with `nvidia-smi -rgc` on exit.
   - Runs a 10-second warmup at benchmark shapes (`p512 / n128`) before timing each lane/model.
-- **Throughput & Numerical Drift**: Records `llama-bench` (`-p 512 -n 128 -ngl 99 -fa 1 -r 3 -o json`), greedy generation (`temp=0`, `seed=42`, `top_k=1`, `top_p=1.0`, `repeat_penalty=1.0`) for TTFT and token mismatch count vs CUDA, and 4-chunk perplexity (`config/ppl_corpus.txt`, `-c 512 --chunks 4`) for continuous ΔPPL drift.
+- **Throughput & Numerical Drift**: Records `llama-bench` (`-p 512 -n 128 -ngl 99 -fa 1 -r 5 -o json`), greedy generation (`temp=0`, `seed=42`, `top_k=1`, `top_p=1.0`, `repeat_penalty=1.0`) for TTFT and first token divergence vs CUDA, and 4-chunk perplexity (`config/ppl_corpus.txt`, `-c 512 --chunks 4`) for continuous ΔPPL drift.
 - **Full Per-Row Provenance**: Every row in `results/history.jsonl` captures UTC timestamp, `llama.cpp` SHA, kernels, `linux-firmware`, ROCm/Mesa/CUDA/driver versions, clock/power state, peak VRAM, and thermal-throttle status.
 - **Regression Alerting**: Flags crashes, build failures, or `>10%` regressions vs the previous run, lists suspect commits touching `ggml-hip`, `ggml-vulkan`, and core `ggml`, and generates a ready-to-file issue template in `reports/issue_<short_sha>.md` only when red.
 

@@ -113,6 +113,22 @@ def _build_svg_chart(rows: list[dict[str, Any]], model_id: str, metric: str, tit
     return "\n".join(parts)
 
 
+def _fmt_with_sd_md(val: float | None, sd: float | None, decimals: int = 1) -> str:
+    if val is None:
+        return "—"
+    if sd is None:
+        return f"{val:.{decimals}f}"
+    return f"{val:.{decimals}f} ±{sd:.{decimals}f}"
+
+
+def _fmt_with_sd_html(val: float | None, sd: float | None, decimals: int = 1) -> str:
+    if val is None:
+        return "—"
+    if sd is None:
+        return f"{val:.{decimals}f}"
+    return f'{val:.{decimals}f} <span class="muted">±{sd:.{decimals}f}</span>'
+
+
 def render_markdown_summary(rows: list[dict[str, Any]]) -> str:
     if not rows:
         return (
@@ -139,7 +155,8 @@ def render_markdown_summary(rows: list[dict[str, Any]]) -> str:
         ppl_d = "baseline" if entry["lane"] == "bravo-cuda" else _fmt_num(drift.get("ppl_delta"), 4)
         lines.append(
             f"| `{entry['model_id']}` | `{entry['lane']}` | `{entry['status']}` | "
-            f"{_fmt_num(entry.get('pp_tok_s'), 1)} | {_fmt_num(entry.get('tg_tok_s'), 1)} | "
+            f"{_fmt_with_sd_md(entry.get('pp_tok_s'), entry.get('pp_stddev'), 1)} | "
+            f"{_fmt_with_sd_md(entry.get('tg_tok_s'), entry.get('tg_stddev'), 1)} | "
             f"{_fmt_num(entry.get('ttft_ms'), 1)} | {_fmt_num(entry.get('peak_vram_mb'), 0)} | {ppl_d} |"
         )
     return "\n".join(lines)
@@ -185,6 +202,7 @@ def render_html(rows: list[dict[str, Any]]) -> str:
                 if base.get("tg_tok_s") and e.get("tg_tok_s"):
                     tg_ratio = f"{e['tg_tok_s'] / base['tg_tok_s']:.2f}x"
             drift = e.get("drift_vs_cuda") or {}
+            drift_title = ""
             if e["lane"] == "bravo-cuda":
                 drift_cell = "golden"
             elif drift.get("exact_match") is True:
@@ -192,7 +210,12 @@ def render_html(rows: list[dict[str, Any]]) -> str:
             else:
                 mm = drift.get("token_mismatch_count")
                 tot = drift.get("total_tokens_compared")
-                drift_cell = f"{mm if mm is not None else '—'}/{tot if tot is not None else '—'} (ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)})"
+                first_div = drift.get("first_divergence_token")
+                if first_div is not None:
+                    drift_cell = f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)} · div@tok {first_div}"
+                    drift_title = f' title="{html.escape(f"{mm}/{tot} positional diffs after token {first_div}")}"'
+                else:
+                    drift_cell = f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)} ({mm if mm is not None else '—'}/{tot if tot is not None else '—'} pos)"
             st_cls = "ok" if e["status"] == "pass" else "bad"
             table_rows.append(
                 f'<tr data-model="{html.escape(e["model_id"])}">'
@@ -200,13 +223,13 @@ def render_html(rows: list[dict[str, Any]]) -> str:
                 f'<td><span class="dot" style="background:{LANE_COLORS.get(e["lane"], "#94a3b8")}"></span>'
                 f'{html.escape(e["lane"])}</td>'
                 f'<td><span class="pill {st_cls}">{html.escape(e["status"].upper())}</span></td>'
-                f'<td class="num">{_fmt_num(e.get("pp_tok_s"), 1)}</td>'
+                f'<td class="num">{_fmt_with_sd_html(e.get("pp_tok_s"), e.get("pp_stddev"), 1)}</td>'
                 f'<td class="num muted">{pp_ratio}</td>'
-                f'<td class="num">{_fmt_num(e.get("tg_tok_s"), 1)}</td>'
+                f'<td class="num">{_fmt_with_sd_html(e.get("tg_tok_s"), e.get("tg_stddev"), 1)}</td>'
                 f'<td class="num muted">{tg_ratio}</td>'
                 f'<td class="num">{_fmt_num(e.get("ttft_ms"), 1)}</td>'
                 f'<td class="num">{_fmt_num(e.get("peak_vram_mb"), 0)}</td>'
-                f'<td>{html.escape(drift_cell)}</td>'
+                f'<td{drift_title}>{html.escape(drift_cell)}</td>'
                 "</tr>"
             )
 
@@ -259,9 +282,9 @@ def render_html(rows: list[dict[str, Any]]) -> str:
             f"locked {lat_bclk['lock_mhz']:.0f} MHz" if lat_bclk.get("locked") and lat_bclk.get("lock_mhz") is not None else "unlocked"
         )
         bravo_plim = f"{lat_bclk['power_limit_w']:.0f} W" if lat_bclk.get("power_limit_w") is not None else "—"
-        sclk_desc = (
-            f"sclk={_fmt_num(lat_dpm.get('sclk_active_mhz'), 0)}/{_fmt_num(lat_dpm.get('sclk_ceiling_mhz'), 0)} MHz, "
-            f"mclk={_fmt_num(lat_dpm.get('mclk_active_mhz'), 0)} MHz"
+        alpha_clk_label = (
+            f"{lat_dpm['performance_level']} / COMPUTE (ceiling {_fmt_num(lat_dpm.get('sclk_ceiling_mhz'), 0)} MHz, "
+            f"mclk {_fmt_num(lat_dpm.get('mclk_active_mhz'), 0)} MHz, pinned={str(lat_dpm['pinned']).lower()})"
         )
         model_rows = []
         for mid, minfo in sorted(latest.get("models", {}).items()):
@@ -282,7 +305,7 @@ def render_html(rows: list[dict[str, Any]]) -> str:
             f'<tr><td>linux-firmware</td><td><code>{html.escape(lat_alpha["linux_firmware"])}</code></td><td><code>{html.escape(lat_bravo["linux_firmware"])}</code></td></tr>'
             f'<tr><td>Compute Stack</td><td>ROCm <code>{html.escape(lat_alpha["rocm_version"])}</code> · Mesa <code>{html.escape(lat_alpha["mesa_version"])}</code></td>'
             f'<td>CUDA <code>{html.escape(lat_bravo["cuda_version"])}</code> · Driver <code>{html.escape(lat_bravo["nvidia_driver"])}</code></td></tr>'
-            f'<tr><td>Clock / Power State</td><td><code>{html.escape(lat_dpm["performance_level"])}</code> (pinned={str(lat_dpm["pinned"]).lower()}, {html.escape(sclk_desc)})</td>'
+            f'<tr><td>Clock / Power State</td><td><code>{html.escape(alpha_clk_label)}</code></td>'
             f'<td>{html.escape(bravo_clk_desc)} · {html.escape(bravo_plim)} cap</td></tr>'
             '</tbody></table></div>'
             '<div class="table-wrap"><table>'
