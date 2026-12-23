@@ -421,6 +421,22 @@ class TestBuildPruning(unittest.TestCase):
             self.assertIn("Pruned old build dir: 222222222", res.stdout)
             self.assertIn("Pruned old build dir: 333333333", res.stdout)
 
+    def test_prune_noop_exits_zero_under_set_e(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bdir = Path(tmp) / "builds"
+            bdir.mkdir()
+            (bdir / "111111111").mkdir()
+            (bdir / "222222222").mkdir()
+            # When <= keep dirs exist, output is empty; must still exit 0 under set -euo pipefail.
+            cmd = (
+                "set -euo pipefail; "
+                f"source '{REPO_ROOT}/lib/common.sh'; source '{REPO_ROOT}/lib/build.sh'; "
+                f"out=\"$(prune_builds_dir '{bdir}' 3 '222222222' 'test')\"; "
+                "if [[ -n \"$out\" ]]; then log_info \"$out\"; fi"
+            )
+            res = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

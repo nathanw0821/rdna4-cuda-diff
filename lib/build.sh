@@ -178,7 +178,9 @@ prune_old_builds() {
   local keep="${KEEP_BUILD_SHAS:-3}"
   local out
   if out="$(prune_builds_dir "${ALPHA_WORK_DIR}/builds" "$keep" "${TARGET_SHORT_SHA:-}" "alpha" 2>&1)"; then
-    [[ -n "$out" ]] && log_info "$out"
+    if [[ -n "$out" ]]; then
+      log_info "$out"
+    fi
   else
     log_warn "Alpha build pruning failed: ${out}"
   fi
@@ -217,8 +219,11 @@ for p in entries:
         print(f"[{label}] Pruned old build dir: {p.name}")
 PY
 )"; then
-    [[ -n "$b_out" ]] && log_info "$b_out"
+    if [[ -n "$b_out" ]]; then
+      log_info "$b_out"
+    fi
   else
     log_warn "Bravo build pruning failed"
   fi
+  return 0
 }

@@ -236,7 +236,9 @@ ASM_ARGS=(
   --warnings "$WARNINGS_JSON"
   --output "$ROW_JSON"
 )
-[[ "$DIRTY" -eq 1 ]] && ASM_ARGS+=(--dirty)
+if [[ "$DIRTY" -eq 1 ]]; then
+  ASM_ARGS+=(--dirty)
+fi
 python3 "${REPO_ROOT}/scripts/parse_metrics.py" "${ASM_ARGS[@]}"
 
 HISTORY_FILE="${REPO_ROOT}/results/history.jsonl"

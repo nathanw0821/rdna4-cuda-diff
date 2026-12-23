@@ -182,9 +182,13 @@ PY
       if [[ -f "$base_ppl_file" ]]; then
         local bp
         bp="$(<"$base_ppl_file")"
-        [[ "$bp" != "null" && -n "$bp" ]] && ppl_args+=("--baseline-ppl" "$bp")
+        if [[ "$bp" != "null" && -n "$bp" ]]; then
+          ppl_args+=("--baseline-ppl" "$bp")
+        fi
       fi
-      [[ "$ppl_value" != "null" && -n "$ppl_value" ]] && ppl_args+=("--candidate-ppl" "$ppl_value")
+      if [[ "$ppl_value" != "null" && -n "$ppl_value" ]]; then
+        ppl_args+=("--candidate-ppl" "$ppl_value")
+      fi
       drift_json="$(python3 "${REPO_ROOT}/scripts/parse_metrics.py" drift \
         --baseline-text "$base_comp" \
         --candidate-text "$cand_comp" \

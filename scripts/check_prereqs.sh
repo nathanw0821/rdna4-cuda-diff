@@ -57,9 +57,11 @@ if bravo_ssh "true" >/dev/null 2>&1; then
       printf '  [OK]      %s\n' "$cmd"
     else
       printf '  [MISSING] %s\n' "$cmd"
-      [[ "$cmd" == "cmake" ]] && bravo_missing+=("cmake")
-      [[ "$cmd" == "ninja" ]] && bravo_missing+=("ninja")
-      [[ "$cmd" == "jq" ]] && bravo_missing+=("jq")
+      case "$cmd" in
+        cmake) bravo_missing+=("cmake") ;;
+        ninja) bravo_missing+=("ninja") ;;
+        jq)    bravo_missing+=("jq") ;;
+      esac
     fi
   done
   if bravo_ssh "command -v nvcc >/dev/null 2>&1 || test -x /opt/cuda/bin/nvcc"; then

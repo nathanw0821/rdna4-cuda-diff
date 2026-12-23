@@ -7,7 +7,10 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${REPO_ROOT}/lib/common.sh"
 
 # Optional local overrides
-[[ -f "${REPO_ROOT}/config/harness.env" ]] && source "${REPO_ROOT}/config/harness.env"
+if [[ -f "${REPO_ROOT}/config/harness.env" ]]; then
+  # shellcheck source=/dev/null
+  source "${REPO_ROOT}/config/harness.env"
+fi
 
 BRAVO_HOST="${BRAVO_HOST:-bravo}"
 ALPHA_MODEL_DIR="${ALPHA_MODEL_DIR:-$HOME/models/rdna4-cuda-diff}"
