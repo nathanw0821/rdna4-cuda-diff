@@ -90,12 +90,12 @@
         <p class="sub">Alpha: RX 9070 XT 16GB (<code>gfx1201</code>) ROCm + Vulkan vs Bravo: RTX 3080 12GB CUDA golden baseline (<code>ggml-org/llama.cpp</code>)</p>
       </div>
       <div class="badge-wrap">
-        <span class="badge green">GREEN</span>
-        <div class="sub" style="margin-top:6px;">Updated UTC: <code>2026-12-23T10:15:59Z</code></div>
+        <span class="badge red">RED</span>
+        <div class="sub" style="margin-top:6px;">Updated UTC: <code>2026-12-24T10:50:41Z</code></div>
       </div>
     </header>
-    <div class="card"><div class="card-head"><h2>Latest Diff — <code>6876fbd06</code></h2><div class="filters"><button class="filter-btn active" data-filter="all">All models</button><button class="filter-btn" data-filter="dense-7b-q4">dense-7b-q4</button><button class="filter-btn" data-filter="dense-7b-q8">dense-7b-q8</button><button class="filter-btn" data-filter="moe-7b-q4">moe-7b-q4</button></div></div><div class="table-wrap"><table id="latest-table"><thead><tr><th>Model</th><th>Lane</th><th>Status</th><th>PP tok/s</th><th>vs CUDA</th><th>TG tok/s</th><th>vs CUDA</th><th>TTFT ms</th><th>Peak VRAM MiB</th><th>Drift vs CUDA</th></tr></thead><tbody><tr data-model="dense-7b-q4"><td><code>dense-7b-q4</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">4764.3 <span class="muted">±18.3</span></td><td class="num muted">—</td><td class="num">113.7 <span class="muted">±0.9</span></td><td class="num muted">—</td><td class="num">29.4</td><td class="num">5704</td><td>golden</td></tr><tr data-model="dense-7b-q4"><td><code>dense-7b-q4</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">3928.2 <span class="muted">±10.3</span></td><td class="num muted">0.82x</td><td class="num">114.6 <span class="muted">±0.2</span></td><td class="num muted">1.01x</td><td class="num">59.9</td><td class="num">5553</td><td>ΔPPL 0.0759 (87/104 pos)</td></tr><tr data-model="dense-7b-q4"><td><code>dense-7b-q4</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">3693.2 <span class="muted">±89.8</span></td><td class="num muted">0.78x</td><td class="num">107.1 <span class="muted">±0.0</span></td><td class="num muted">0.94x</td><td class="num">44.0</td><td class="num">5857</td><td>ΔPPL 0.0209 (87/104 pos)</td></tr><tr data-model="dense-7b-q8"><td><code>dense-7b-q8</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">5094.1 <span class="muted">±17.5</span></td><td class="num muted">—</td><td class="num">87.2 <span class="muted">±0.5</span></td><td class="num muted">—</td><td class="num">26.0</td><td class="num">8700</td><td>golden</td></tr><tr data-model="dense-7b-q8"><td><code>dense-7b-q8</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">4078.4 <span class="muted">±10.7</span></td><td class="num muted">0.80x</td><td class="num">76.7 <span class="muted">±0.0</span></td><td class="num muted">0.88x</td><td class="num">45.2</td><td class="num">8548</td><td>ΔPPL 0.0142 (88/107 pos)</td></tr><tr data-model="dense-7b-q8"><td><code>dense-7b-q8</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">4842.3 <span class="muted">±216.2</span></td><td class="num muted">0.95x</td><td class="num">68.8 <span class="muted">±0.0</span></td><td class="num muted">0.79x</td><td class="num">32.9</td><td class="num">8852</td><td>ΔPPL 0.0226 (88/107 pos)</td></tr><tr data-model="moe-7b-q4"><td><code>moe-7b-q4</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">15739.9 <span class="muted">±584.0</span></td><td class="num muted">—</td><td class="num">584.4 <span class="muted">±1.8</span></td><td class="num muted">—</td><td class="num">64.1</td><td class="num">5596</td><td>golden</td></tr><tr data-model="moe-7b-q4"><td><code>moe-7b-q4</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">12126.0 <span class="muted">±74.6</span></td><td class="num muted">0.77x</td><td class="num">543.2 <span class="muted">±0.6</span></td><td class="num muted">0.93x</td><td class="num">65.4</td><td class="num">5421</td><td>exact (ΔPPL 0.0780)</td></tr><tr data-model="moe-7b-q4"><td><code>moe-7b-q4</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">11453.5 <span class="muted">±775.2</span></td><td class="num muted">0.73x</td><td class="num">280.0 <span class="muted">±0.5</span></td><td class="num muted">0.48x</td><td class="num">46.0</td><td class="num">5747</td><td>ΔPPL 0.0780 (103/108 pos)</td></tr></tbody></table></div></div>
-    <div class="card"><div class="card-head"><h2>Environment &amp; Pinned Model SHA-256s</h2><span class="sub">Snapshot for <code>6876fbd06</code></span></div><div class="table-wrap" style="margin-bottom:14px;"><table><thead><tr><th>Component</th><th>Alpha (RX 9070 XT 16GB / gfx1201)</th><th>Bravo (RTX 3080 12GB Baseline)</th></tr></thead><tbody><tr><td>Kernel</td><td><code>7.4.0-1-cachyos</code></td><td><code>7.3.9-1-cachyos</code></td></tr><tr><td>linux-firmware</td><td><code>1:20261124-1</code></td><td><code>1:20261124-1</code></td></tr><tr><td>Compute Stack</td><td>ROCm <code>10.2-3</code> · Mesa <code>3:26.3.3-1</code></td><td>CUDA <code>13.5.1-1</code> · Driver <code>620.85.02</code></td></tr><tr><td>Clock / Power State</td><td><code>manual / COMPUTE (ceiling 2400 MHz, mclk 1258 MHz, pinned=true)</code></td><td>locked 1755 MHz · 240 W cap</td></tr></tbody></table></div><div class="table-wrap"><table><thead><tr><th>Model ID</th><th>Filename</th><th>Quant</th><th>SHA-256</th></tr></thead><tbody><tr><td><code>dense-7b-q4</code></td><td><code>Qwen2.5-7B-Instruct-Q4_K_M.gguf</code></td><td><code>Q4_K_M</code></td><td><code>65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423</code></td></tr><tr><td><code>dense-7b-q8</code></td><td><code>Qwen2.5-7B-Instruct-Q8_0.gguf</code></td><td><code>Q8_0</code></td><td><code>9c6a6e61664446321d9c0dd7ee28a0d03914277609e21bc0e1fce4abe780ce1b</code></td></tr><tr><td><code>moe-7b-q4</code></td><td><code>OLMoE-1B-7B-0924-Instruct-Q4_K_M.gguf</code></td><td><code>Q4_K_M</code></td><td><code>3bd9ec48045f526508956ef663c5c11dbb3ef791a06f4e10a6be88379c40e1fe</code></td></tr></tbody></table></div></div>
+    <div class="card"><div class="card-head"><h2>Latest Diff — <code>0e0a8c2e4</code></h2><div class="filters"><button class="filter-btn active" data-filter="all">All models</button><button class="filter-btn" data-filter="dense-7b-q4">dense-7b-q4</button><button class="filter-btn" data-filter="dense-7b-q8">dense-7b-q8</button><button class="filter-btn" data-filter="moe-7b-q4">moe-7b-q4</button></div></div><div class="table-wrap"><table id="latest-table"><thead><tr><th>Model</th><th>Lane</th><th>Status</th><th>PP tok/s</th><th>vs CUDA</th><th>TG tok/s</th><th>vs CUDA</th><th>TTFT ms</th><th>Peak VRAM MiB</th><th>Drift vs CUDA</th></tr></thead><tbody><tr data-model="dense-7b-q4"><td><code>dense-7b-q4</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">4724.3 <span class="muted">±26.8</span></td><td class="num muted">—</td><td class="num">114.5 <span class="muted">±0.6</span></td><td class="num muted">—</td><td class="num">28.1</td><td class="num">5706</td><td>golden</td></tr><tr data-model="dense-7b-q4"><td><code>dense-7b-q4</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">3959.4 <span class="muted">±11.1</span></td><td class="num muted">0.84x</td><td class="num">114.8 <span class="muted">±0.2</span></td><td class="num muted">1.00x</td><td class="num">87.3</td><td class="num">5678</td><td title="87/104 positional diffs after token 18">ΔPPL 0.0759 · div@tok 18</td></tr><tr data-model="dense-7b-q4"><td><code>dense-7b-q4</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">3733.6 <span class="muted">±66.7</span></td><td class="num muted">0.79x</td><td class="num">107.1 <span class="muted">±0.0</span></td><td class="num muted">0.94x</td><td class="num">42.1</td><td class="num">5982</td><td title="87/104 positional diffs after token 18">ΔPPL 0.0209 · div@tok 18</td></tr><tr data-model="dense-7b-q8"><td><code>dense-7b-q8</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">5092.3 <span class="muted">±44.7</span></td><td class="num muted">—</td><td class="num">87.4 <span class="muted">±0.4</span></td><td class="num muted">—</td><td class="num">24.8</td><td class="num">8702</td><td>golden</td></tr><tr data-model="dense-7b-q8"><td><code>dense-7b-q8</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">4130.1 <span class="muted">±17.1</span></td><td class="num muted">0.81x</td><td class="num">76.7 <span class="muted">±0.1</span></td><td class="num muted">0.88x</td><td class="num">65.3</td><td class="num">8673</td><td title="88/107 positional diffs after token 18">ΔPPL 0.0142 · div@tok 18</td></tr><tr data-model="dense-7b-q8"><td><code>dense-7b-q8</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">4931.8 <span class="muted">±134.8</span></td><td class="num muted">0.97x</td><td class="num">68.8 <span class="muted">±0.0</span></td><td class="num muted">0.79x</td><td class="num">32.3</td><td class="num">8977</td><td title="88/107 positional diffs after token 18">ΔPPL 0.0226 · div@tok 18</td></tr><tr data-model="moe-7b-q4"><td><code>moe-7b-q4</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">15549.4 <span class="muted">±313.3</span></td><td class="num muted">—</td><td class="num">582.6 <span class="muted">±6.1</span></td><td class="num muted">—</td><td class="num">64.6</td><td class="num">5598</td><td>golden</td></tr><tr data-model="moe-7b-q4"><td><code>moe-7b-q4</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">12374.0 <span class="muted">±265.6</span></td><td class="num muted">0.80x</td><td class="num">543.6 <span class="muted">±0.3</span></td><td class="num muted">0.93x</td><td class="num">68.2</td><td class="num">5547</td><td>exact (ΔPPL 0.0780)</td></tr><tr data-model="moe-7b-q4"><td><code>moe-7b-q4</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">11750.1 <span class="muted">±660.5</span></td><td class="num muted">0.76x</td><td class="num">279.9 <span class="muted">±0.3</span></td><td class="num muted">0.48x</td><td class="num">52.9</td><td class="num">5874</td><td title="103/108 positional diffs after token 5">ΔPPL 0.0780 · div@tok 5</td></tr></tbody></table></div></div>
+    <div class="card"><div class="card-head"><h2>Environment &amp; Pinned Model SHA-256s</h2><span class="sub">Snapshot for <code>0e0a8c2e4</code></span></div><div class="table-wrap" style="margin-bottom:14px;"><table><thead><tr><th>Component</th><th>Alpha (RX 9070 XT 16GB / gfx1201)</th><th>Bravo (RTX 3080 12GB Baseline)</th></tr></thead><tbody><tr><td>Kernel</td><td><code>7.4.0-1-cachyos</code></td><td><code>7.3.9-1-cachyos</code></td></tr><tr><td>linux-firmware</td><td><code>1:20261124-1</code></td><td><code>1:20261124-1</code></td></tr><tr><td>Compute Stack</td><td>ROCm <code>10.2-3</code> · Mesa <code>3:26.3.3-1</code></td><td>CUDA <code>13.5.1-1</code> · Driver <code>620.85.02</code></td></tr><tr><td>Clock / Power State</td><td><code>manual / COMPUTE (ceiling 2400 MHz, mclk 1258 MHz, pinned=true)</code></td><td>locked 1755 MHz · 240 W cap</td></tr></tbody></table></div><div class="table-wrap"><table><thead><tr><th>Model ID</th><th>Filename</th><th>Quant</th><th>SHA-256</th></tr></thead><tbody><tr><td><code>dense-7b-q4</code></td><td><code>Qwen2.5-7B-Instruct-Q4_K_M.gguf</code></td><td><code>Q4_K_M</code></td><td><code>65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423</code></td></tr><tr><td><code>dense-7b-q8</code></td><td><code>Qwen2.5-7B-Instruct-Q8_0.gguf</code></td><td><code>Q8_0</code></td><td><code>9c6a6e61664446321d9c0dd7ee28a0d03914277609e21bc0e1fce4abe780ce1b</code></td></tr><tr><td><code>moe-7b-q4</code></td><td><code>OLMoE-1B-7B-0924-Instruct-Q4_K_M.gguf</code></td><td><code>Q4_K_M</code></td><td><code>3bd9ec48045f526508956ef663c5c11dbb3ef791a06f4e10a6be88379c40e1fe</code></td></tr></tbody></table></div></div>
     <div class="card"><div class="card-head"><h2>Commit-over-Commit Trends</h2><div class="legend"><span><i class="dot" style="background:#76b900"></i>Bravo CUDA (RTX 3080)</span><span><i class="dot" style="background:#38bdf8"></i>Alpha Vulkan (RADV)</span><span><i class="dot" style="background:#f97316"></i>Alpha ROCm (HIP)</span></div></div><div class="chart-grid" data-chart-model="dense-7b-q4"><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="dense-7b-q4 — Prompt Processing (tok/s)">
 <rect width="620" height="200" fill="#0f172a" rx="6"/>
 <text x="54" y="18" fill="#e2e8f0" font-size="12" font-weight="600">dense-7b-q4 — Prompt Processing (tok/s)</text>
@@ -107,17 +107,20 @@
 <text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">4561</text>
 <line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
 <text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">5193</text>
-<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,56.8 602.0,60.1"/>
+<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,56.8 328.0,60.1 602.0,63.1"/>
 <circle cx="54.0" cy="56.8" r="3.2" fill="#76b900"/>
-<circle cx="602.0" cy="60.1" r="3.2" fill="#76b900"/>
-<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,111.8 602.0,122.7"/>
+<circle cx="328.0" cy="60.1" r="3.2" fill="#76b900"/>
+<circle cx="602.0" cy="63.1" r="3.2" fill="#76b900"/>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,111.8 328.0,122.7 602.0,120.4"/>
 <circle cx="54.0" cy="111.8" r="3.2" fill="#38bdf8"/>
-<circle cx="602.0" cy="122.7" r="3.2" fill="#38bdf8"/>
-<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,142.6 602.0,140.3"/>
+<circle cx="328.0" cy="122.7" r="3.2" fill="#38bdf8"/>
+<circle cx="602.0" cy="120.4" r="3.2" fill="#38bdf8"/>
+<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,142.6 328.0,140.3 602.0,137.3"/>
 <circle cx="54.0" cy="142.6" r="3.2" fill="#f97316"/>
-<circle cx="602.0" cy="140.3" r="3.2" fill="#f97316"/>
+<circle cx="328.0" cy="140.3" r="3.2" fill="#f97316"/>
+<circle cx="602.0" cy="137.3" r="3.2" fill="#f97316"/>
 <text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
-<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">6876fbd06</text>
+<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">0e0a8c2e4</text>
 </svg><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="dense-7b-q4 — Token Generation (tok/s)">
 <rect width="620" height="200" fill="#0f172a" rx="6"/>
 <text x="54" y="18" fill="#e2e8f0" font-size="12" font-weight="600">dense-7b-q4 — Token Generation (tok/s)</text>
@@ -129,17 +132,20 @@
 <text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">118</text>
 <line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
 <text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">129</text>
-<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,81.5 602.0,93.2"/>
+<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,81.5 328.0,93.2 602.0,89.5"/>
 <circle cx="54.0" cy="81.5" r="3.2" fill="#76b900"/>
-<circle cx="602.0" cy="93.2" r="3.2" fill="#76b900"/>
-<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,68.6 602.0,89.1"/>
+<circle cx="328.0" cy="93.2" r="3.2" fill="#76b900"/>
+<circle cx="602.0" cy="89.5" r="3.2" fill="#76b900"/>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,68.6 328.0,89.1 602.0,88.1"/>
 <circle cx="54.0" cy="68.6" r="3.2" fill="#38bdf8"/>
-<circle cx="602.0" cy="89.1" r="3.2" fill="#38bdf8"/>
-<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,124.9 602.0,121.1"/>
+<circle cx="328.0" cy="89.1" r="3.2" fill="#38bdf8"/>
+<circle cx="602.0" cy="88.1" r="3.2" fill="#38bdf8"/>
+<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,124.9 328.0,121.1 602.0,120.9"/>
 <circle cx="54.0" cy="124.9" r="3.2" fill="#f97316"/>
-<circle cx="602.0" cy="121.1" r="3.2" fill="#f97316"/>
+<circle cx="328.0" cy="121.1" r="3.2" fill="#f97316"/>
+<circle cx="602.0" cy="120.9" r="3.2" fill="#f97316"/>
 <text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
-<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">6876fbd06</text>
+<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">0e0a8c2e4</text>
 </svg></div><div class="chart-grid" data-chart-model="dense-7b-q8"><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="dense-7b-q8 — Prompt Processing (tok/s)">
 <rect width="620" height="200" fill="#0f172a" rx="6"/>
 <text x="54" y="18" fill="#e2e8f0" font-size="12" font-weight="600">dense-7b-q8 — Prompt Processing (tok/s)</text>
@@ -151,17 +157,20 @@
 <text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">4903</text>
 <line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
 <text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">5519</text>
-<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,59.4 602.0,60.6"/>
+<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,59.4 328.0,60.6 602.0,60.8"/>
 <circle cx="54.0" cy="59.4" r="3.2" fill="#76b900"/>
-<circle cx="602.0" cy="60.6" r="3.2" fill="#76b900"/>
-<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,126.3 602.0,138.7"/>
+<circle cx="328.0" cy="60.6" r="3.2" fill="#76b900"/>
+<circle cx="602.0" cy="60.8" r="3.2" fill="#76b900"/>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,126.3 328.0,138.7 602.0,134.7"/>
 <circle cx="54.0" cy="126.3" r="3.2" fill="#38bdf8"/>
-<circle cx="602.0" cy="138.7" r="3.2" fill="#38bdf8"/>
-<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,81.2 602.0,80.0"/>
+<circle cx="328.0" cy="138.7" r="3.2" fill="#38bdf8"/>
+<circle cx="602.0" cy="134.7" r="3.2" fill="#38bdf8"/>
+<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,81.2 328.0,80.0 602.0,73.1"/>
 <circle cx="54.0" cy="81.2" r="3.2" fill="#f97316"/>
-<circle cx="602.0" cy="80.0" r="3.2" fill="#f97316"/>
+<circle cx="328.0" cy="80.0" r="3.2" fill="#f97316"/>
+<circle cx="602.0" cy="73.1" r="3.2" fill="#f97316"/>
 <text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
-<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">6876fbd06</text>
+<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">0e0a8c2e4</text>
 </svg><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="dense-7b-q8 — Token Generation (tok/s)">
 <rect width="620" height="200" fill="#0f172a" rx="6"/>
 <text x="54" y="18" fill="#e2e8f0" font-size="12" font-weight="600">dense-7b-q8 — Token Generation (tok/s)</text>
@@ -173,17 +182,20 @@
 <text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">83</text>
 <line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
 <text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">94</text>
-<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,57.6 602.0,58.5"/>
-<circle cx="54.0" cy="57.6" r="3.2" fill="#76b900"/>
-<circle cx="602.0" cy="58.5" r="3.2" fill="#76b900"/>
-<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,106.1 602.0,102.8"/>
-<circle cx="54.0" cy="106.1" r="3.2" fill="#38bdf8"/>
-<circle cx="602.0" cy="102.8" r="3.2" fill="#38bdf8"/>
-<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,141.4 602.0,136.2"/>
+<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,57.8 328.0,58.7 602.0,57.6"/>
+<circle cx="54.0" cy="57.8" r="3.2" fill="#76b900"/>
+<circle cx="328.0" cy="58.7" r="3.2" fill="#76b900"/>
+<circle cx="602.0" cy="57.6" r="3.2" fill="#76b900"/>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,106.2 328.0,102.9 602.0,102.9"/>
+<circle cx="54.0" cy="106.2" r="3.2" fill="#38bdf8"/>
+<circle cx="328.0" cy="102.9" r="3.2" fill="#38bdf8"/>
+<circle cx="602.0" cy="102.9" r="3.2" fill="#38bdf8"/>
+<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,141.4 328.0,136.3 602.0,136.4"/>
 <circle cx="54.0" cy="141.4" r="3.2" fill="#f97316"/>
-<circle cx="602.0" cy="136.2" r="3.2" fill="#f97316"/>
+<circle cx="328.0" cy="136.3" r="3.2" fill="#f97316"/>
+<circle cx="602.0" cy="136.4" r="3.2" fill="#f97316"/>
 <text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
-<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">6876fbd06</text>
+<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">0e0a8c2e4</text>
 </svg></div><div class="chart-grid" data-chart-model="moe-7b-q4"><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="moe-7b-q4 — Prompt Processing (tok/s)">
 <rect width="620" height="200" fill="#0f172a" rx="6"/>
 <text x="54" y="18" fill="#e2e8f0" font-size="12" font-weight="600">moe-7b-q4 — Prompt Processing (tok/s)</text>
@@ -195,17 +207,20 @@
 <text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">14930</text>
 <line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
 <text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">17241</text>
-<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,54.2 602.0,58.7"/>
+<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,54.2 328.0,58.7 602.0,62.6"/>
 <circle cx="54.0" cy="54.2" r="3.2" fill="#76b900"/>
-<circle cx="602.0" cy="58.7" r="3.2" fill="#76b900"/>
-<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,123.3 602.0,132.8"/>
+<circle cx="328.0" cy="58.7" r="3.2" fill="#76b900"/>
+<circle cx="602.0" cy="62.6" r="3.2" fill="#76b900"/>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,123.3 328.0,132.8 602.0,127.7"/>
 <circle cx="54.0" cy="123.3" r="3.2" fill="#38bdf8"/>
-<circle cx="602.0" cy="132.8" r="3.2" fill="#38bdf8"/>
-<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,146.2 602.0,146.5"/>
+<circle cx="328.0" cy="132.8" r="3.2" fill="#38bdf8"/>
+<circle cx="602.0" cy="127.7" r="3.2" fill="#38bdf8"/>
+<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,146.2 328.0,146.5 602.0,140.5"/>
 <circle cx="54.0" cy="146.2" r="3.2" fill="#f97316"/>
-<circle cx="602.0" cy="146.5" r="3.2" fill="#f97316"/>
+<circle cx="328.0" cy="146.5" r="3.2" fill="#f97316"/>
+<circle cx="602.0" cy="140.5" r="3.2" fill="#f97316"/>
 <text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
-<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">6876fbd06</text>
+<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">0e0a8c2e4</text>
 </svg><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="moe-7b-q4 — Token Generation (tok/s)">
 <rect width="620" height="200" fill="#0f172a" rx="6"/>
 <text x="54" y="18" fill="#e2e8f0" font-size="12" font-weight="600">moe-7b-q4 — Token Generation (tok/s)</text>
@@ -217,24 +232,27 @@
 <text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">504</text>
 <line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
 <text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">631</text>
-<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,49.4 602.0,45.4"/>
+<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,49.4 328.0,45.4 602.0,46.1"/>
 <circle cx="54.0" cy="49.4" r="3.2" fill="#76b900"/>
-<circle cx="602.0" cy="45.4" r="3.2" fill="#76b900"/>
-<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,62.7 602.0,60.7"/>
+<circle cx="328.0" cy="45.4" r="3.2" fill="#76b900"/>
+<circle cx="602.0" cy="46.1" r="3.2" fill="#76b900"/>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,62.7 328.0,60.7 602.0,60.6"/>
 <circle cx="54.0" cy="62.7" r="3.2" fill="#38bdf8"/>
-<circle cx="602.0" cy="60.7" r="3.2" fill="#38bdf8"/>
-<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,159.7 602.0,158.7"/>
+<circle cx="328.0" cy="60.7" r="3.2" fill="#38bdf8"/>
+<circle cx="602.0" cy="60.6" r="3.2" fill="#38bdf8"/>
+<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,159.7 328.0,158.7 602.0,158.7"/>
 <circle cx="54.0" cy="159.7" r="3.2" fill="#f97316"/>
+<circle cx="328.0" cy="158.7" r="3.2" fill="#f97316"/>
 <circle cx="602.0" cy="158.7" r="3.2" fill="#f97316"/>
 <text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
-<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">6876fbd06</text>
+<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">0e0a8c2e4</text>
 </svg></div></div>
     <div class="card">
-      <div class="card-head"><h2>Run History</h2><span class="sub">2 recorded run(s)</span></div>
+      <div class="card-head"><h2>Run History</h2><span class="sub">3 recorded run(s)</span></div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>llama.cpp SHA</th><th>Timestamp (UTC)</th><th>Status</th><th>Kernel</th><th>ROCm / Mesa</th><th>CUDA / Driver</th><th>amdgpu DPM</th><th>Regressions</th><th>Drift</th></tr></thead>
-          <tbody><tr id="run-6876fbd06"><td><a href="#run-6876fbd06" title="Row permalink"><code>6876fbd06</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/6876fbd06e8f831889a185ab3b1d3ec10e4a3043" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-23T10:15:59Z</td><td><span class="pill green">GREEN</span></td><td><code>7.4.0-1-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">0</td><td class="num" title="alpha-vulkan/dense-7b-q4 ΔPPL=0.0759; alpha-vulkan/moe-7b-q4 ΔPPL=0.078; alpha-rocm/moe-7b-q4 ΔPPL=0.078">3</td></tr><tr id="run-471dec17a"><td><a href="#run-471dec17a" title="Row permalink"><code>471dec17a</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/471dec17aa82b05bf1e5d553cf85e8d2ff6bcab5" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-22T15:32:26Z</td><td><span class="pill green">GREEN</span></td><td><code>7.4.0-1-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">0</td><td class="num" title="alpha-vulkan/dense-7b-q4 ΔPPL=0.0759; alpha-vulkan/moe-7b-q4 ΔPPL=0.078; alpha-rocm/moe-7b-q4 ΔPPL=0.078">3</td></tr></tbody>
+          <tbody><tr id="run-0e0a8c2e4"><td><a href="#run-0e0a8c2e4" title="Row permalink"><code>0e0a8c2e4</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/0e0a8c2e4f414ba22a5ce609c2d89dd62c0e7976" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-24T10:50:41Z</td><td><span class="pill red">RED</span></td><td><code>7.4.0-1-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">3</td><td class="num" title="No drift notes exceeding warn threshold">0</td></tr><tr id="run-6876fbd06"><td><a href="#run-6876fbd06" title="Row permalink"><code>6876fbd06</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/6876fbd06e8f831889a185ab3b1d3ec10e4a3043" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-23T10:15:59Z</td><td><span class="pill green">GREEN</span></td><td><code>7.4.0-1-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">0</td><td class="num" title="alpha-vulkan/dense-7b-q4 ΔPPL=0.0759; alpha-vulkan/moe-7b-q4 ΔPPL=0.078; alpha-rocm/moe-7b-q4 ΔPPL=0.078">3</td></tr><tr id="run-471dec17a"><td><a href="#run-471dec17a" title="Row permalink"><code>471dec17a</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/471dec17aa82b05bf1e5d553cf85e8d2ff6bcab5" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-22T15:32:26Z</td><td><span class="pill green">GREEN</span></td><td><code>7.4.0-1-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">0</td><td class="num" title="alpha-vulkan/dense-7b-q4 ΔPPL=0.0759; alpha-vulkan/moe-7b-q4 ΔPPL=0.078; alpha-rocm/moe-7b-q4 ΔPPL=0.078">3</td></tr></tbody>
         </table>
       </div>
     </div>
