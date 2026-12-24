@@ -7,7 +7,7 @@ Automated, CLI-only daily differential benchmark tracking **`ggml-org/llama.cpp`
 ## Latest Summary
 
 <!-- BENCHMARK_TABLE_START -->
-**Latest run:** `0e0a8c2e4` · Status: **RED** · UTC: `2026-12-24T10:50:41Z` · `amdgpu` level: `manual` (`pinned=True`)
+**Latest run:** `0e0a8c2e4` · Status: **GREEN** · UTC: `2026-12-24T10:50:41Z` · `amdgpu` level: `manual` (`pinned=True`)
 
 | Model | Lane | Status | PP tok/s | TG tok/s | TTFT (ms) | Peak VRAM (MiB) | PPL Δ vs CUDA |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
