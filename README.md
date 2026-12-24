@@ -48,9 +48,9 @@ Fixed permanently across runs to isolate dense bandwidth, quant/dequant kernels,
   - Alpha: `power_dpm_force_performance_level=manual`, `pp_power_profile_mode=5` (`COMPUTE`), `pp_dpm_sclk` ceiling step `2` (`2400 MHz`), `pp_dpm_mclk` step `5` (`1258 MHz`), restored on exit.
   - Bravo: 3-rep variance probe; locks `nvidia-smi -lgc 1755,1755` when variance exceeds `1.5%` (power-capped at `240 W`), reset with `nvidia-smi -rgc` on exit.
   - Runs a 10-second warmup at benchmark shapes (`p512 / n128`) before timing each lane/model.
-- **Throughput & Numerical Drift**: Records `llama-bench` (`-p 512 -n 128 -ngl 99 -fa 1 -r 5 -o json`), greedy generation (`temp=0`, `seed=42`, `top_k=1`, `top_p=1.0`, `repeat_penalty=1.0`) for TTFT and first token divergence vs CUDA, and 4-chunk perplexity (`config/ppl_corpus.txt`, `-c 512 --chunks 4`) for continuous ΔPPL drift.
+- **Throughput & Numerical Drift**: Records `llama-bench` (`-p 512 -n 128 -ngl 99 -fa 1 -r 5 -o json`), greedy generation (`temp=0`, `seed=42`, `top_k=1`, `top_p=1.0`, `repeat_penalty=1.0`) with an unmeasured 1-token (`-n 1`) warm-up pass before the timed `-n 128` run (warming shader pipelines and page cache before recording TTFT and first token divergence vs CUDA), and 4-chunk perplexity (`config/ppl_corpus.txt`, `-c 512 --chunks 4`) for continuous ΔPPL drift.
 - **Full Per-Row Provenance**: Every row in `results/history.jsonl` captures UTC timestamp, `llama.cpp` SHA, kernels, `linux-firmware`, ROCm/Mesa/CUDA/driver versions, clock/power state, peak VRAM, and thermal-throttle status.
-- **Regression Alerting**: Flags crashes, build failures, or `>10%` regressions vs the previous run, lists suspect commits touching `ggml-hip`, `ggml-vulkan`, and core `ggml`, and generates a ready-to-file issue template in `reports/issue_<short_sha>.md` only when red.
+- **Regression Alerting**: Compares each run against the last clean green run. Triggers **RED** (and generates `reports/issue_<short_sha>.md` with suspect commits touching `ggml-hip`, `ggml-vulkan`, and core `ggml`) only on crashes, build failures, or `>10%` drops in steady-state throughput (`pp512` / `tg128`). TTFT spikes (`>25%` and `>30 ms`) and relative ΔPPL drift (`>0.5%` vs CUDA) are logged as non-red warnings.
 
 ## Usage & Hosting
 
