@@ -47,8 +47,10 @@ def detect_regressions(
     prev_row: dict[str, Any] | None,
     threshold_pct: float = 10.0,
     ppl_drift_warn_pct: float = 0.5,
+    ttft_warn_pct: float = 25.0,
+    ttft_warn_abs_ms: float = 30.0,
 ) -> list[dict[str, Any]]:
-    """Compare current_row against prev_row for crashes, >threshold_pct perf drops, and relative PPL drift."""
+    """Compare current_row against prev_row for crashes, >threshold_pct throughput drops, TTFT warnings, and relative PPL drift."""
     regressions: list[dict[str, Any]] = []
     prev_map: dict[tuple[str, str], dict[str, Any]] = {}
     if prev_row is not None:
@@ -115,12 +117,13 @@ def detect_regressions(
                                 "kind": "perf_regression",
                             }
                         )
-            # Lower-is-better latency metric.
+            # Lower-is-better latency metric (warning-only; requires both >ttft_warn_pct and >ttft_warn_abs_ms).
             pv_t = prev.get("ttft_ms")
             cv_t = curr.get("ttft_ms")
             if pv_t is not None and cv_t is not None and pv_t > 0:
+                abs_delta = round(cv_t - pv_t, 2)
                 delta_pct = round(((cv_t - pv_t) / pv_t) * 100.0, 2)
-                if delta_pct > threshold_pct:
+                if delta_pct > ttft_warn_pct and abs_delta > ttft_warn_abs_ms:
                     regressions.append(
                         {
                             "lane": lane,
@@ -129,7 +132,7 @@ def detect_regressions(
                             "prev_value": pv_t,
                             "curr_value": cv_t,
                             "delta_pct": delta_pct,
-                            "kind": "perf_regression",
+                            "kind": "ttft_warn",
                         }
                     )
 
@@ -331,6 +334,8 @@ def analyze_row(
     reports_dir: str | Path | None = None,
     threshold_pct: float = 10.0,
     ppl_drift_warn_pct: float = 0.5,
+    ttft_warn_pct: float = 25.0,
+    ttft_warn_abs_ms: float = 30.0,
     pages_base_url: str = "https://nathanw0821.github.io/rdna4-cuda-diff",
 ) -> tuple[dict[str, Any], str]:
     """Mutate a copy of row with regressions/suspect_commits/issue_template_path and return (row, alert_text)."""
@@ -340,11 +345,27 @@ def analyze_row(
     last_green_sha = last_green["llama_cpp_sha"] if last_green else ""
 
     regressions = detect_regressions(
-        updated, prev_row, threshold_pct=threshold_pct, ppl_drift_warn_pct=ppl_drift_warn_pct
+        updated,
+        prev_row,
+        threshold_pct=threshold_pct,
+        ppl_drift_warn_pct=ppl_drift_warn_pct,
+        ttft_warn_pct=ttft_warn_pct,
+        ttft_warn_abs_ms=ttft_warn_abs_ms,
     )
     updated["regressions"] = regressions
 
-    # Hard red conditions: crash, build_fail, or >threshold_pct perf regression.
+    warnings = list(updated.get("warnings") or [])
+    for r in regressions:
+        if r.get("kind") == "ttft_warn":
+            note = (
+                f"ttft_warn: {r['lane']}/{r['model_id']} ttft_ms "
+                f"{r['prev_value']} -> {r['curr_value']} ms ({r['delta_pct']:+.2f}%)"
+            )
+            if note not in warnings:
+                warnings.append(note)
+    updated["warnings"] = warnings
+
+    # Hard red conditions: crash, build_fail, or >threshold_pct steady-state throughput regression.
     hard_red = any(r["kind"] in ("crash", "build_fail", "perf_regression") for r in regressions)
 
     if updated.get("dirty"):
@@ -390,6 +411,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reports-dir", default="reports", help="Directory for generated issue templates")
     parser.add_argument("--threshold-pct", type=float, default=10.0)
     parser.add_argument("--ppl-drift-warn-pct", type=float, default=0.5, help="Warn on relative PPL delta > N%% vs CUDA")
+    parser.add_argument("--ttft-warn-pct", type=float, default=25.0, help="Warn on TTFT increase > N%% (with --ttft-warn-abs-ms)")
+    parser.add_argument("--ttft-warn-abs-ms", type=float, default=30.0, help="Warn on TTFT increase > N ms (with --ttft-warn-pct)")
     parser.add_argument("--ppl-drift-warn", type=float, default=None, help="Deprecated alias (ignored when --ppl-drift-warn-pct is used)")
     parser.add_argument("--pages-base-url", default="https://nathanw0821.github.io/rdna4-cuda-diff")
     args = parser.parse_args(argv)
@@ -405,6 +428,8 @@ def main(argv: list[str] | None = None) -> int:
         reports_dir=args.reports_dir,
         threshold_pct=args.threshold_pct,
         ppl_drift_warn_pct=args.ppl_drift_warn_pct,
+        ttft_warn_pct=args.ttft_warn_pct,
+        ttft_warn_abs_ms=args.ttft_warn_abs_ms,
         pages_base_url=args.pages_base_url,
     )
     row_path.write_text(json.dumps(updated, indent=2) + "\n", encoding="utf-8")

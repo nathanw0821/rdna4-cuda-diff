@@ -95,12 +95,16 @@ run_single_lane_model() {
       local prompt_text
       prompt_text="$(jq -r '.prompts[0].text' "${REPO_ROOT}/config/prompts.json")"
       local comp_out="${out_dir}/completion.txt" comp_err="${out_dir}/completion.err" comp_rc=0
+      # Unmeasured 1-token warm-up pass so fresh shader pipelines & page cache are warm before TTFT.
       if [[ "$lane" == "bravo-cuda" ]]; then
+        bravo_ssh "if [ -x '${bdir}/llama-completion' ]; then timeout 120 '${bdir}/llama-completion' -m '${model_path}' -p $(printf '%q' "$prompt_text") -c 4096 --temp 0 --seed 42 --top-k 1 --top-p 1.0 --repeat-penalty 1.0 -n 1 -ngl ${BENCH_NGL:-99} -fa on -no-cnv --no-display-prompt --simple-io </dev/null >/dev/null 2>&1; else timeout 120 '${bdir}/llama-cli' -m '${model_path}' -p $(printf '%q' "$prompt_text") -c 4096 --temp 0 --seed 42 --top-k 1 --top-p 1.0 --repeat-penalty 1.0 -n 1 -ngl ${BENCH_NGL:-99} -fa on -no-cnv --no-display-prompt --simple-io </dev/null >/dev/null 2>&1; fi" || true
         bravo_ssh "if [ -x '${bdir}/llama-completion' ]; then timeout 300 '${bdir}/llama-completion' -m '${model_path}' -p $(printf '%q' "$prompt_text") -c 4096 --temp 0 --seed 42 --top-k 1 --top-p 1.0 --repeat-penalty 1.0 -n 128 -ngl ${BENCH_NGL:-99} -fa on -no-cnv --no-display-prompt --simple-io </dev/null; else timeout 300 '${bdir}/llama-cli' -m '${model_path}' -p $(printf '%q' "$prompt_text") -c 4096 --temp 0 --seed 42 --top-k 1 --top-p 1.0 --repeat-penalty 1.0 -n 128 -ngl ${BENCH_NGL:-99} -fa on -no-cnv --no-display-prompt --simple-io </dev/null; fi" >"$comp_out" 2>"$comp_err" || comp_rc=$?
       else
         if [[ -x "${bdir}/llama-completion" ]]; then
+          env $env_prefix timeout 120 "${bdir}/llama-completion" -m "$model_path" -p "$prompt_text" -c 4096 --temp 0 --seed 42 --top-k 1 --top-p 1.0 --repeat-penalty 1.0 -n 1 -ngl "${BENCH_NGL:-99}" -fa on -no-cnv --no-display-prompt --simple-io </dev/null >/dev/null 2>&1 || true
           env $env_prefix timeout 300 "${bdir}/llama-completion" -m "$model_path" -p "$prompt_text" -c 4096 --temp 0 --seed 42 --top-k 1 --top-p 1.0 --repeat-penalty 1.0 -n 128 -ngl "${BENCH_NGL:-99}" -fa on -no-cnv --no-display-prompt --simple-io </dev/null >"$comp_out" 2>"$comp_err" || comp_rc=$?
         else
+          env $env_prefix timeout 120 "${bdir}/llama-cli" -m "$model_path" -p "$prompt_text" -c 4096 --temp 0 --seed 42 --top-k 1 --top-p 1.0 --repeat-penalty 1.0 -n 1 -ngl "${BENCH_NGL:-99}" -fa on -no-cnv --no-display-prompt --simple-io </dev/null >/dev/null 2>&1 || true
           env $env_prefix timeout 300 "${bdir}/llama-cli" -m "$model_path" -p "$prompt_text" -c 4096 --temp 0 --seed 42 --top-k 1 --top-p 1.0 --repeat-penalty 1.0 -n 128 -ngl "${BENCH_NGL:-99}" -fa on -no-cnv --no-display-prompt --simple-io </dev/null >"$comp_out" 2>"$comp_err" || comp_rc=$?
         fi
       fi

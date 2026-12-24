@@ -351,6 +351,42 @@ class TestRegressionAndIssue(unittest.TestCase):
             self.assertIn(analyze_regression.CLOSING_LINE, issue_md)
             self.assertIn(f"#run-{red_sha[:9]}", issue_md)
 
+    def test_ttft_jitter_ignored_and_large_spike_warns_without_red(self) -> None:
+        # 1a) +44% but only +22 ms (below 30 ms absolute floor) -> ignored.
+        prev_low = make_sample_row(sha="1" * 40, short_sha="111111111", ttft_rocm=50.0)
+        curr_jitter = make_sample_row(sha="2" * 40, short_sha="222222222", ttft_rocm=72.0)
+        with tempfile.TemporaryDirectory() as tmp:
+            updated, alert = analyze_regression.analyze_row(curr_jitter, [prev_low], reports_dir=tmp)
+            self.assertEqual(updated["status"], "green")
+            self.assertEqual(updated["regressions"], [])
+            self.assertEqual(updated["warnings"], [])
+            self.assertEqual(alert, "")
+            self.assertIsNone(updated["issue_template_path"])
+
+        # 1b) +20.8% and +25 ms (below both thresholds) -> ignored.
+        prev_mid = make_sample_row(sha="1" * 40, short_sha="111111111", ttft_rocm=120.0)
+        curr_mid = make_sample_row(sha="3" * 40, short_sha="333333333", ttft_rocm=145.0)
+        with tempfile.TemporaryDirectory() as tmp:
+            updated, alert = analyze_regression.analyze_row(curr_mid, [prev_mid], reports_dir=tmp)
+            self.assertEqual(updated["status"], "green")
+            self.assertEqual(updated["regressions"], [])
+            self.assertEqual(updated["warnings"], [])
+            self.assertEqual(alert, "")
+            self.assertIsNone(updated["issue_template_path"])
+
+        # 2) +90% and +45 ms (exceeds both >25% and >30 ms) -> warning-only, status stays green.
+        curr_spike = make_sample_row(sha="4" * 40, short_sha="444444444", ttft_rocm=95.0)
+        with tempfile.TemporaryDirectory() as tmp:
+            updated, alert = analyze_regression.analyze_row(curr_spike, [prev_low], reports_dir=tmp)
+            self.assertEqual(updated["status"], "green")
+            self.assertEqual(alert, "")
+            self.assertIsNone(updated["issue_template_path"])
+            ttft_items = [r for r in updated["regressions"] if r["kind"] == "ttft_warn"]
+            self.assertEqual(len(ttft_items), 1)
+            self.assertEqual([r for r in updated["regressions"] if r["kind"] == "perf_regression"], [])
+            self.assertTrue(any("ttft_warn:" in w for w in updated["warnings"]))
+            self.assertEqual(validate_schema.validate_row(updated), [])
+
     def test_crash_triggers_fail_alert(self) -> None:
         prev = make_sample_row(sha="1" * 40, short_sha="111111111")
         curr = make_sample_row(sha="3" * 40, short_sha="333333333", rocm_status="crash")
