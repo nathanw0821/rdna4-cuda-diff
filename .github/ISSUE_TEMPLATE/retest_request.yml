@@ -1,0 +1,39 @@
+name: Request a PR / Commit Benchmark Run
+description: Ask for a differential run against a specific ggml-org/llama.cpp PR or commit SHA on RX 9070 XT (gfx1201) vs RTX 3080 CUDA.
+title: "[retest]: "
+body:
+  - type: input
+    id: ref
+    attributes:
+      label: llama.cpp PR or commit SHA
+      description: Link to the PR or paste the commit SHA to test.
+      placeholder: "e.g., #12345 or 5090ef288"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: lanes
+    attributes:
+      label: Backend lanes
+      description: Select which lanes should run.
+      options:
+        - label: All lanes (bravo-cuda, alpha-vulkan, alpha-rocm)
+        - label: alpha-rocm (RX 9070 XT HIP)
+        - label: alpha-vulkan (RX 9070 XT RADV)
+        - label: bravo-cuda (RTX 3080 CUDA baseline)
+
+  - type: input
+    id: flags
+    attributes:
+      label: Optional build or runtime flags
+      description: Any specific CMake flags, env vars, or llama-bench/llama-cli options to apply.
+      placeholder: "e.g., -DGGML_HIP_GRAPHS=ON"
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What regression, speedup, or behavior change should we look for?
+      placeholder: "Expected impact on pp512, tg128, TTFT, or ΔPPL..."
+    validations:
+      required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: GitHub Discussions
+    url: https://github.com/nathanw0821/rdna4-cuda-diff/discussions
+    about: General Q&A, RDNA 4 (gfx1201) tuning ideas, and benchmark feedback.
+  - name: Live Dashboard
+    url: https://nathanw0821.github.io/rdna4-cuda-diff/
+    about: View the latest benchmark results, trend charts, and run history.

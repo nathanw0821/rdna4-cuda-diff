@@ -75,6 +75,11 @@ python3 -m py_compile scripts/*.py tests/*.py
 python3 -m unittest discover -s tests -v
 ```
 
+## Feedback & Test Requests
+
+- **PR / Commit Runs & Methodology Feedback:** Open a [GitHub Issue](https://github.com/nathanw0821/rdna4-cuda-diff/issues) to request a benchmark run against a specific `llama.cpp` PR or SHA, report a harness bug, or suggest flag/methodology changes.
+- **General Discussion:** Use [GitHub Discussions](https://github.com/nathanw0821/rdna4-cuda-diff/discussions) for Q&A, RDNA 4 (`gfx1201`) tuning ideas, or broader benchmark feedback.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

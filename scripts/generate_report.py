@@ -12,6 +12,7 @@ from typing import Any
 
 MARKER_START = "<!-- BENCHMARK_TABLE_START -->"
 MARKER_END = "<!-- BENCHMARK_TABLE_END -->"
+REPO_URL = "https://github.com/nathanw0821/rdna4-cuda-diff"
 
 LANE_ORDER = ("bravo-cuda", "alpha-vulkan", "alpha-rocm")
 LANE_COLORS = {
@@ -452,7 +453,7 @@ def render_html(rows: list[dict[str, Any]]) -> str:
         </table>
       </div>
     </div>
-    <footer>Static report generated directly from <code>results/history.jsonl</code>. Zero backend DB, zero external CDN dependencies.</footer>
+    <footer>Static report generated directly from <code>results/history.jsonl</code>. Zero backend DB, zero external CDN dependencies. · <a href="{REPO_URL}">Source</a> · <a href="{REPO_URL}/blob/main/results/history.jsonl">Raw ledger</a> · <a href="{REPO_URL}/issues">Feedback / Test Requests</a> · <a href="{REPO_URL}/discussions">Discussions</a></footer>
   </div>
   <script>
     document.querySelectorAll('.filter-btn').forEach(btn => {{

@@ -1,0 +1,32 @@
+name: Methodology / Harness Feedback
+description: Suggest improvements to benchmark methodology, clock pinning, scoring, reporting, or report a harness bug.
+title: "[feedback]: "
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Benchmark flags
+        - Clock / thermal pinning
+        - Drift / PPL scoring
+        - Dashboard / reporting
+        - Harness bug
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Describe the issue, limitation, or observation.
+      placeholder: "What could be clearer, more accurate, or better controlled?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested change
+      description: Optional concrete flag, formula, or implementation idea.
+      placeholder: "e.g., add a warmup pass, adjust threshold, include additional metadata..."
