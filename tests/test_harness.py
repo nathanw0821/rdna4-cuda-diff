@@ -280,33 +280,47 @@ Same top p: 99.625 ± 0.120 %
         self.assertEqual(parsed["same_top_p_pct"], 99.625)
 
     def test_parse_backend_ops_csv(self) -> None:
-        header = "test_time,build_commit,backend_name,op_name,op_params,test_mode,supported,passed,error_message,time_us,flops,bandwidth_gb_s,memory_kb,n_runs,device_description,backend_reg_name"
-        pass_raw = "\n".join([
+        # Real 7-column quoted output emitted by llama.cpp's csv_printer (no `passed` column).
+        hdr7 = '"backend_name","op_name","op_params","test_mode","supported","error_message","backend_reg_name"'
+        pass_raw7 = "\n".join([
             "WARNING: radv is not a conformant Vulkan implementation, testing use only.",
-            header,
-            "2026-12-25,5090ef288,Vulkan0,MUL_MAT,\"type_a=q4_0,ne=[64,64]\",test,1,1,,0,0,0,0,1,RX 9070 XT,Vulkan",
-            "2026-12-25,5090ef288,Vulkan0,ROPE,\"n=64\",test,0,0,,0,0,0,0,1,RX 9070 XT,Vulkan",
-            "1/1 tests passed",
+            hdr7,
+            '"Vulkan0","MUL_MAT","type_a=q4_0,ne=[64,64]","test","1","",""',
+            '"Vulkan0","ROPE","n=64","test","0","not supported",""',
         ])
-        res_ok = parse_metrics.parse_backend_ops_csv(pass_raw, "MUL_MAT,ROPE", 0)
-        self.assertEqual(res_ok["status"], "pass")
-        self.assertEqual(res_ok["passed"], 1)
-        self.assertEqual(res_ok["total"], 1)
-        self.assertEqual(res_ok["failed_ops"], [])
+        res_ok7 = parse_metrics.parse_backend_ops_csv(pass_raw7, "MUL_MAT,ROPE", 0)
+        self.assertEqual(res_ok7["status"], "pass")
+        self.assertEqual(res_ok7["passed"], 1)
+        self.assertEqual(res_ok7["total"], 1)
+        self.assertEqual(res_ok7["failed_ops"], [])
 
-        fail_raw = "\n".join([
-            "ggml_cuda_init: found 1 device",
-            header,
-            "2026-12-25,5090ef288,ROCm0,MUL_MAT,\"type_a=q4_0\",test,1,1,,0,0,0,0,1,RX 9070 XT,ROCm",
-            "2026-12-25,5090ef288,ROCm0,MUL_MAT_ID,\"type_a=q4_K,ne=[128,128]\",test,1,0,NMSE = 0.05,0,0,0,0,1,RX 9070 XT,ROCm",
+        fail_raw7 = "\n".join([
+            "ggml_cuda_init: found 1 ROCm devices",
+            hdr7,
+            '"ROCm0","RMS_NORM","type=f32","test","1","",""',
+            '"ROCm0","MUL_MAT","type_a=f16,type_b=f32,m=16,n=2105344","test","1","test failed",""',
         ])
-        res_fail = parse_metrics.parse_backend_ops_csv(fail_raw, "MUL_MAT,MUL_MAT_ID", 1)
-        self.assertEqual(res_fail["status"], "fail")
-        self.assertEqual(res_fail["passed"], 1)
-        self.assertEqual(res_fail["total"], 2)
-        self.assertEqual(len(res_fail["failed_ops"]), 1)
-        self.assertIn("MUL_MAT_ID", res_fail["failed_ops"][0])
-        self.assertIn("NMSE = 0.05", res_fail["failed_ops"][0])
+        res_fail7 = parse_metrics.parse_backend_ops_csv(fail_raw7, "RMS_NORM,MUL_MAT", 1)
+        self.assertEqual(res_fail7["status"], "fail")
+        self.assertEqual(res_fail7["passed"], 1)
+        self.assertEqual(res_fail7["total"], 2)
+        self.assertEqual(len(res_fail7["failed_ops"]), 1)
+        self.assertIn("MUL_MAT", res_fail7["failed_ops"][0])
+        self.assertIn("test failed", res_fail7["failed_ops"][0])
+
+        # Also accept 16-column CSV with explicit `passed` column.
+        hdr16 = "test_time,build_commit,backend_name,op_name,op_params,test_mode,supported,passed,error_message,time_us,flops,bandwidth_gb_s,memory_kb,n_runs,device_description,backend_reg_name"
+        fail_raw16 = "\n".join([
+            hdr16,
+            '2026-12-25,5090ef288,ROCm0,MUL_MAT,"type_a=q4_0",test,1,1,,0,0,0,0,1,RX 9070 XT,ROCm',
+            '2026-12-25,5090ef288,ROCm0,MUL_MAT_ID,"type_a=q4_K,ne=[128,128]",test,1,0,NMSE = 0.05,0,0,0,0,1,RX 9070 XT,ROCm',
+        ])
+        res_fail16 = parse_metrics.parse_backend_ops_csv(fail_raw16, "MUL_MAT,MUL_MAT_ID", 1)
+        self.assertEqual(res_fail16["status"], "fail")
+        self.assertEqual(res_fail16["passed"], 1)
+        self.assertEqual(res_fail16["total"], 2)
+        self.assertIn("MUL_MAT_ID", res_fail16["failed_ops"][0])
+        self.assertIn("NMSE = 0.05", res_fail16["failed_ops"][0])
 
     def test_bravo_thermal_throttle_exact_match(self) -> None:
         # Mirrors the exact parsing logic in lib/bench.sh so "Not Active" never trips True.
@@ -551,8 +565,8 @@ class TestRegressionAndIssue(unittest.TestCase):
             self.assertTrue(any("Skipped pp_tok_s baseline comparison" in w for w in updated["warnings"]))
             self.assertTrue(any(r["kind"] == "drift" and r["metric"] == "mean_kld" for r in updated["regressions"]))
 
-        # op_fail triggers red and adds Failing test-backend-ops Cases section to issue template.
-        curr_op = make_sample_row(sha="3" * 40, short_sha="333333333")
+        # 1) Initial baseline op failure (prev has no backend_ops) stays green with warning.
+        curr_op = make_sample_row(sha="3" * 40, short_sha="333333333", pp_rocm=3500.0)
         curr_op["backend_ops"] = {
             "alpha-rocm": {
                 "status": "fail",
@@ -564,13 +578,47 @@ class TestRegressionAndIssue(unittest.TestCase):
             }
         }
         with tempfile.TemporaryDirectory() as tmp:
-            updated, alert = analyze_regression.analyze_row(curr_op, [prev], reports_dir=tmp)
+            updated_base, alert_base = analyze_regression.analyze_row(curr_op, [prev], reports_dir=tmp)
+            self.assertEqual(updated_base["status"], "green")
+            self.assertEqual(alert_base, "")
+            self.assertTrue(any("backend_ops_baseline_fail:" in w for w in updated_base["warnings"]))
+
+        # 2) Same unchanged pre-existing failure stays green.
+        with tempfile.TemporaryDirectory() as tmp:
+            updated_same, _ = analyze_regression.analyze_row(curr_op, [updated_base], reports_dir=tmp)
+            self.assertEqual(updated_same["status"], "green")
+            self.assertTrue(any("backend_ops_baseline_fail:" in w and "unchanged" in w for w in updated_same["warnings"]))
+
+        # 3) Regression from passing backend_ops (or a new failing op) triggers red op_fail + issue section.
+        prev_pass_ops = make_sample_row(sha="4" * 40, short_sha="444444444", pp_rocm=3500.0)
+        prev_pass_ops["backend_ops"] = {
+            "alpha-rocm": {
+                "status": "pass",
+                "ops_filter": "MUL_MAT_ID",
+                "passed": 5,
+                "total": 5,
+                "failed_ops": [],
+                "exit_code": 0,
+            }
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            updated, alert = analyze_regression.analyze_row(curr_op, [prev_pass_ops], reports_dir=tmp)
             self.assertEqual(updated["status"], "red")
             self.assertIn("OP_FAIL", alert)
             issue_md = Path(updated["issue_template_path"]).read_text(encoding="utf-8")
             self.assertIn("### Failing `test-backend-ops` Cases", issue_md)
             self.assertIn("test-backend-ops test -b ROCm0 -o 'MUL_MAT_ID'", issue_md)
             self.assertIn("MUL_MAT_ID(type_a=q4_K) — NMSE = 0.05", issue_md)
+
+        curr_new_fail = json.loads(json.dumps(curr_op))
+        curr_new_fail["llama_cpp_sha"] = "5" * 40
+        curr_new_fail["llama_cpp_short_sha"] = "555555555"
+        curr_new_fail["backend_ops"]["alpha-rocm"]["passed"] = 3
+        curr_new_fail["backend_ops"]["alpha-rocm"]["failed_ops"].append("ROPE(n=64) — test failed")
+        with tempfile.TemporaryDirectory() as tmp:
+            updated_new, alert_new = analyze_regression.analyze_row(curr_new_fail, [updated_base], reports_dir=tmp)
+            self.assertEqual(updated_new["status"], "red")
+            self.assertIn("OP_FAIL", alert_new)
 
 
 class TestGenerateReport(unittest.TestCase):

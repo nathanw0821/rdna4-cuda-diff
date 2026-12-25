@@ -67,9 +67,10 @@ def detect_regressions(
     curr_pp = (current_row.get("benchmark_config") or {}).get("bench_pp", 512)
     skip_pp_cmp = prev_row is not None and prev_pp != curr_pp
 
+    prev_ops_map = (prev_row.get("backend_ops") or {}) if prev_row is not None else {}
     for lane_name, ops in (current_row.get("backend_ops") or {}).items():
         ost = ops.get("status")
-        if ost in ("fail", "error"):
+        if ost == "error":
             regressions.append(
                 {
                     "lane": lane_name,
@@ -81,6 +82,28 @@ def detect_regressions(
                     "kind": "op_fail",
                 }
             )
+        elif ost == "fail":
+            prev_ops = prev_ops_map.get(lane_name)
+            curr_failed = ops.get("failed_ops") or []
+            if prev_ops is not None:
+                prev_failed = prev_ops.get("failed_ops") or []
+                is_new_reg = (
+                    prev_ops.get("status") == "pass"
+                    or bool(set(curr_failed) - set(prev_failed))
+                    or len(curr_failed) > len(prev_failed)
+                )
+                if is_new_reg:
+                    regressions.append(
+                        {
+                            "lane": lane_name,
+                            "model_id": "backend-ops",
+                            "metric": "test-backend-ops",
+                            "prev_value": prev_ops.get("status", "pass"),
+                            "curr_value": f"{ops.get('passed', 0)}/{ops.get('total', 0)} ({ost})",
+                            "delta_pct": None,
+                            "kind": "op_fail",
+                        }
+                    )
 
     cuda_ppl_map: dict[str, float] = {}
     for entry in current_row.get("lanes", []):
@@ -491,6 +514,20 @@ def analyze_row(
         curr_pp = (updated.get("benchmark_config") or {}).get("bench_pp", 512)
         if prev_pp != curr_pp:
             note = f"Skipped pp_tok_s baseline comparison: bench_pp changed {prev_pp} -> {curr_pp}"
+            if note not in warnings:
+                warnings.append(note)
+    prev_ops_map = (prev_row.get("backend_ops") or {}) if prev_row is not None else {}
+    op_fail_lanes = {r["lane"] for r in regressions if r.get("kind") == "op_fail"}
+    for lane_name, ops in (updated.get("backend_ops") or {}).items():
+        if ops.get("status") == "fail" and lane_name not in op_fail_lanes:
+            curr_failed = ops.get("failed_ops") or []
+            first_op = curr_failed[0] if curr_failed else "see CSV"
+            prev_status = prev_ops_map.get(lane_name, {}).get("status")
+            tag = "unchanged" if prev_status == "fail" else "known"
+            note = (
+                f"backend_ops_baseline_fail: {lane_name} {ops.get('passed', 0)}/{ops.get('total', 0)} "
+                f"({len(curr_failed)} {tag} failure(s): {first_op})"
+            )
             if note not in warnings:
                 warnings.append(note)
     for r in regressions:

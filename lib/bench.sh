@@ -25,7 +25,7 @@ run_backend_ops_lane() {
     return 0
   fi
 
-  local bdir backend_name env_prefix="" ops_csv="${run_tmp}/backend_ops_${lane}.csv" ops_rc=0
+  local bdir backend_name env_prefix="" ops_csv="${run_tmp}/backend_ops_${lane}.csv" ops_err="${run_tmp}/backend_ops_${lane}.err" ops_rc=0
   local vk_idx="${GGML_VK_VISIBLE_DEVICES:-${ALPHA_VK_DEV_IDX:-0}}"
   local hip_idx="${HIP_VISIBLE_DEVICES:-${ALPHA_HIP_DEV_IDX:-0}}"
   local rocr_idx="${ROCR_VISIBLE_DEVICES:-${ALPHA_HIP_DEV_IDX:-0}}"
@@ -39,7 +39,7 @@ run_backend_ops_lane() {
         log_warn "[${lane}/backend-ops] binary missing; skipped"
         return 0
       fi
-      bravo_ssh "timeout 300 '${bdir}/test-backend-ops' test -b '${backend_name}' -o '${ops_filter}' -j 4 --output csv" >"$ops_csv" 2>&1 || ops_rc=$?
+      bravo_ssh "timeout 300 '${bdir}/test-backend-ops' test -b '${backend_name}' -o '${ops_filter}' -j 4 --output csv" >"$ops_csv" 2>"$ops_err" || ops_rc=$?
       ;;
     alpha-vulkan)
       backend_name="Vulkan0"
@@ -49,7 +49,7 @@ run_backend_ops_lane() {
         log_warn "[${lane}/backend-ops] binary missing; skipped"
         return 0
       fi
-      env $env_prefix timeout 300 "${bdir}/test-backend-ops" test -b "$backend_name" -o "$ops_filter" -j 4 --output csv >"$ops_csv" 2>&1 || ops_rc=$?
+      env $env_prefix timeout 300 "${bdir}/test-backend-ops" test -b "$backend_name" -o "$ops_filter" -j 4 --output csv >"$ops_csv" 2>"$ops_err" || ops_rc=$?
       ;;
     alpha-rocm)
       backend_name="ROCm0"
@@ -59,7 +59,7 @@ run_backend_ops_lane() {
         log_warn "[${lane}/backend-ops] binary missing; skipped"
         return 0
       fi
-      env $env_prefix timeout 300 "${bdir}/test-backend-ops" test -b "$backend_name" -o "$ops_filter" -j 4 --output csv >"$ops_csv" 2>&1 || ops_rc=$?
+      env $env_prefix timeout 300 "${bdir}/test-backend-ops" test -b "$backend_name" -o "$ops_filter" -j 4 --output csv >"$ops_csv" 2>"$ops_err" || ops_rc=$?
       ;;
   esac
 

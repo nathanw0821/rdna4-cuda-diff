@@ -354,12 +354,16 @@ def render_html(rows: list[dict[str, Any]]) -> str:
         bops_row = ""
         if bops:
             parts = []
+            tip_parts = []
             for lane_k in LANE_ORDER:
                 if lane_k in bops:
                     bi = bops[lane_k]
                     parts.append(f"{lane_k}: {bi.get('status', 'unknown').upper()} ({bi.get('passed', 0)}/{bi.get('total', 0)})")
+                    for fop in bi.get("failed_ops") or []:
+                        tip_parts.append(f"{lane_k}: {fop}")
             if parts:
-                bops_row = f'<tr><td>Backend Ops</td><td colspan="2"><code>{html.escape(" · ".join(parts))}</code></td></tr>'
+                tip_attr = f' title="{html.escape("; ".join(tip_parts))}"' if tip_parts else ""
+                bops_row = f'<tr><td>Backend Ops</td><td colspan="2"{tip_attr}><code>{html.escape(" · ".join(parts))}</code></td></tr>'
         env_card_html = (
             '<div class="card">'
             '<div class="card-head"><h2>Environment &amp; Pinned Model SHA-256s</h2>'

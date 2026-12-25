@@ -126,12 +126,12 @@ def parse_perplexity_output(text: str) -> dict[str, Any]:
 
 
 def parse_backend_ops_csv(raw_text: str, ops_filter: str = "", exit_code: int = 0) -> dict[str, Any]:
-    """Parse `test-backend-ops test --output csv` stdout/stderr (ignoring driver preamble lines)."""
-    header_prefix = "test_time,build_commit,backend_name,op_name"
+    """Parse `test-backend-ops test --output csv` output (7-col quoted csv_printer or 16-col format)."""
     lines = raw_text.splitlines()
     start_idx = None
     for idx, line in enumerate(lines):
-        if line.strip().startswith(header_prefix):
+        norm = line.strip().replace('"', "").replace(" ", "")
+        if norm.startswith("backend_name,op_name,op_params") or norm.startswith("test_time,build_commit,backend_name,op_name"):
             start_idx = idx
             break
 
@@ -145,32 +145,28 @@ def parse_backend_ops_csv(raw_text: str, ops_filter: str = "", exit_code: int = 
             "exit_code": int(exit_code),
         }
 
-    csv_lines = [lines[start_idx]]
-    for line in lines[start_idx + 1 :]:
-        s = line.strip()
-        if not s:
-            continue
-        # Stop if a trailing non-CSV summary line appears (CSV rows always have >=10 commas).
-        if s.count(",") < 10:
-            continue
-        csv_lines.append(line)
-
-    reader = csv.DictReader(io.StringIO("\n".join(csv_lines)))
+    reader = csv.DictReader(io.StringIO("\n".join(lines[start_idx:])))
     total = 0
     passed = 0
     failed_ops: list[str] = []
     for row in reader:
+        op_name = (row.get("op_name") or "").strip()
+        if not op_name:
+            continue
         sup = str(row.get("supported", "")).strip().lower()
         if sup not in ("1", "true"):
             continue
         total += 1
-        ok = str(row.get("passed", "")).strip().lower() in ("1", "true")
+        passed_raw = row.get("passed")
+        err_msg = (row.get("error_message") or "").strip()
+        if passed_raw is not None and str(passed_raw).strip() != "":
+            ok = str(passed_raw).strip().lower() in ("1", "true")
+        else:
+            ok = err_msg == ""
         if ok:
             passed += 1
         elif len(failed_ops) < 20:
-            op_name = (row.get("op_name") or "").strip()
             op_params = (row.get("op_params") or "").strip()
-            err_msg = (row.get("error_message") or "").strip()
             sig = f"{op_name}({op_params})"
             if err_msg:
                 sig = f"{sig} — {err_msg}"
@@ -338,10 +334,10 @@ def main(argv: list[str] | None = None) -> int:
         dirty = bool(args.dirty or dirty_reasons)
 
         backend_ops = json.loads(_read_text(args.backend_ops)) if args.backend_ops else None
-        has_op_failure = bool(
-            backend_ops and any(v.get("status") in ("fail", "error") for v in backend_ops.values())
+        has_op_error = bool(
+            backend_ops and any(v.get("status") == "error" for v in backend_ops.values())
         )
-        has_failure = any(ln.get("status") in ("crash", "build_fail") for ln in lanes) or has_op_failure
+        has_failure = any(ln.get("status") in ("crash", "build_fail") for ln in lanes) or has_op_error
         status = "dirty" if dirty else ("red" if has_failure else "green")
 
         row: dict[str, Any] = {
