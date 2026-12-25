@@ -164,9 +164,13 @@ run_gpu_warmup() {
   local secs="${WARMUP_SECONDS:-10}"
   local env_prefix=""
 
+  local vk_idx="${GGML_VK_VISIBLE_DEVICES:-${ALPHA_VK_DEV_IDX:-0}}"
+  local hip_idx="${HIP_VISIBLE_DEVICES:-${ALPHA_HIP_DEV_IDX:-0}}"
+  local rocr_idx="${ROCR_VISIBLE_DEVICES:-${ALPHA_HIP_DEV_IDX:-0}}"
+
   case "$lane" in
-    alpha-vulkan) env_prefix="GGML_VK_VISIBLE_DEVICES=${GGML_VK_VISIBLE_DEVICES:-0}" ;;
-    alpha-rocm)   env_prefix="HIP_VISIBLE_DEVICES=${HIP_VISIBLE_DEVICES:-0} ROCR_VISIBLE_DEVICES=${ROCR_VISIBLE_DEVICES:-0}" ;;
+    alpha-vulkan) env_prefix="GGML_VK_VISIBLE_DEVICES=${vk_idx}" ;;
+    alpha-rocm)   env_prefix="HIP_VISIBLE_DEVICES=${hip_idx} ROCR_VISIBLE_DEVICES=${rocr_idx}" ;;
     bravo-cuda)   env_prefix="" ;;
   esac
 
@@ -175,9 +179,9 @@ run_gpu_warmup() {
   start_ts="$(date +%s)"
   while true; do
     if [[ "$lane" == "bravo-cuda" ]]; then
-      bravo_ssh "'$bench_bin' -m '$model_path' -p ${BENCH_PP:-512} -n ${BENCH_TG:-128} -ngl 99 -fa 1 -r 1 >/dev/null 2>&1" || break
+      bravo_ssh "'$bench_bin' -m '$model_path' -p ${BENCH_PP:-2048} -n ${BENCH_TG:-128} -ngl 99 -fa 1 -r 1 >/dev/null 2>&1" || break
     else
-      env $env_prefix "$bench_bin" -m "$model_path" -p "${BENCH_PP:-512}" -n "${BENCH_TG:-128}" -ngl "${BENCH_NGL:-99}" -fa 1 -r 1 >/dev/null 2>&1 || break
+      env $env_prefix "$bench_bin" -m "$model_path" -p "${BENCH_PP:-2048}" -n "${BENCH_TG:-128}" -ngl "${BENCH_NGL:-99}" -fa 1 -r 1 >/dev/null 2>&1 || break
     fi
     now_ts="$(date +%s)"
     if (( now_ts - start_ts >= secs )); then

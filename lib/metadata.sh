@@ -27,6 +27,16 @@ collect_metadata_json() {
   if [[ -f "$dev/pp_dpm_sclk" ]]; then
     sclk_active="$(awk '/\*/{gsub(/[^0-9]/,"",$2); print $2; exit}' "$dev/pp_dpm_sclk")"
     sclk_ceiling="$(awk '{gsub(/[^0-9]/,"",$2); v=$2} END{if(v!="") print v}' "$dev/pp_dpm_sclk")"
+    # In manual pinned mode RDNA 4 may report deep-sleep idle (<500 MHz) between loads; report pinned step clock.
+    if [[ "$dpm_level" == "manual" && "${ALPHA_CLOCKS_PINNED:-false}" == "true" ]]; then
+      if [[ -z "$sclk_active" || ( "$sclk_active" =~ ^[0-9]+$ && "$sclk_active" -lt 500 ) ]]; then
+        local pinned_mhz
+        pinned_mhz="$(awk -v st="${ALPHA_SCLK_STEP:-2}:" '$1==st{gsub(/[^0-9]/,"",$2); print $2; exit}' "$dev/pp_dpm_sclk")"
+        if [[ -n "$pinned_mhz" ]]; then
+          sclk_active="$pinned_mhz"
+        fi
+      fi
+    fi
     [[ -n "$sclk_active" ]] || sclk_active="null"
     [[ -n "$sclk_ceiling" ]] || sclk_ceiling="null"
   fi
@@ -60,15 +70,20 @@ collect_metadata_json() {
   local warns_json
   warns_json="$(json_array_from_args "${meta_warnings[@]+"${meta_warnings[@]}"}")"
 
+  local vk_idx_val="${GGML_VK_VISIBLE_DEVICES:-${ALPHA_VK_DEV_IDX:-null}}"
+  local hip_idx_val="${HIP_VISIBLE_DEVICES:-${ALPHA_HIP_DEV_IDX:-null}}"
+  [[ "$vk_idx_val" =~ ^[0-9]+$ ]] || vk_idx_val="null"
+  [[ "$hip_idx_val" =~ ^[0-9]+$ ]] || hip_idx_val="null"
+
   python3 - "$out_file" "$run_id" "$ts_utc" "$full_sha" "$short_sha" \
-    "$a_kernel" "$a_fw" "$a_rocm" "$a_mesa" "$ALPHA_GPU_NAME" \
+    "$a_kernel" "$a_fw" "$a_rocm" "$a_mesa" "$ALPHA_GPU_NAME" "$vk_idx_val" "$hip_idx_val" \
     "$ALPHA_DRM_CARD" "$ALPHA_PCI_SLOT" "$dpm_level" "$sclk_active" "$sclk_ceiling" "$mclk_active" "$ALPHA_CLOCKS_PINNED" \
     "$b_kernel" "$b_fw" "$b_cuda" "$b_drv" "$b_gpu" "$b_var" "$BRAVO_CLOCKS_LOCKED" "$b_lock_mhz" "$b_plim" \
     "$warns_json" <<'PY'
 import json, sys
 (
     out_file, run_id, ts_utc, full_sha, short_sha,
-    a_kernel, a_fw, a_rocm, a_mesa, a_gpu,
+    a_kernel, a_fw, a_rocm, a_mesa, a_gpu, a_vk_idx, a_hip_idx,
     a_card, a_pci, dpm_level, sclk_act, sclk_ceil, mclk_act, a_pinned,
     b_kernel, b_fw, b_cuda, b_drv, b_gpu, b_var, b_locked, b_lock_mhz, b_plim,
     warns_json,
@@ -76,6 +91,9 @@ import json, sys
 
 def opt_num(s):
     return None if s in ("null", "", "None") else float(s)
+
+def opt_int(s):
+    return None if s in ("null", "", "None") else int(s)
 
 payload = {
     "run_id": run_id,
@@ -90,6 +108,8 @@ payload = {
             "rocm_version": a_rocm,
             "mesa_version": a_mesa,
             "gpu_name": a_gpu,
+            "vulkan_device_index": opt_int(a_vk_idx),
+            "hip_device_index": opt_int(a_hip_idx),
             "amdgpu_dpm": {
                 "card": a_card,
                 "pci_slot": a_pci,

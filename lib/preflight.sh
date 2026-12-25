@@ -10,6 +10,8 @@ ALPHA_DRM_CARD=""
 ALPHA_PCI_SLOT=""
 ALPHA_VRAM_TOTAL_BYTES=0
 ALPHA_GPU_NAME="AMD Radeon RX 9070 XT"
+ALPHA_VK_DEV_IDX=""
+ALPHA_HIP_DEV_IDX=""
 declare -ag QUIESCED_ALPHA=()
 declare -ag QUIESCED_BRAVO=()
 
@@ -42,13 +44,69 @@ detect_alpha_discrete_gpu() {
   ALPHA_PCI_SLOT="$best_slot"
   ALPHA_VRAM_TOTAL_BYTES="$best_vram"
   if command -v vulkaninfo >/dev/null 2>&1; then
-    local vname
+    local vname vk_idx
     vname="$(vulkaninfo --summary 2>/dev/null | awk -F= '/deviceName.*RX 9070/{gsub(/^[ \t]+|[ \t]+$/,"",$2); print $2; exit}' || true)"
     if [[ -n "$vname" ]]; then
       ALPHA_GPU_NAME="$vname"
     fi
+    if [[ -n "${GGML_VK_VISIBLE_DEVICES:-}" ]]; then
+      ALPHA_VK_DEV_IDX="$GGML_VK_VISIBLE_DEVICES"
+    else
+      vk_idx="$(vulkaninfo --summary 2>/dev/null | python3 -c '
+import re, sys
+gpu_name = sys.argv[1].lower()
+text = sys.stdin.read()
+blocks = re.split(r"(?=^GPU\d+\s*:)", text, flags=re.M)
+fallback = None
+match_idx = None
+for blk in blocks:
+    m = re.match(r"^GPU(\d+)\s*:", blk)
+    if not m:
+        continue
+    idx = m.group(1)
+    low = blk.lower()
+    if any(k in low for k in (gpu_name, "gfx1201", "rx 9070")):
+        match_idx = idx
+        break
+    if fallback is None and "physical_device_type_discrete_gpu" in low:
+        fallback = idx
+print(match_idx if match_idx is not None else (fallback if fallback is not None else "0"))
+' "$ALPHA_GPU_NAME" 2>/dev/null || echo "0")"
+      ALPHA_VK_DEV_IDX="${vk_idx:-0}"
+    fi
+  else
+    ALPHA_VK_DEV_IDX="${GGML_VK_VISIBLE_DEVICES:-0}"
   fi
-  log_info "Detected Alpha discrete GPU: ${ALPHA_DRM_CARD} (PCI ${ALPHA_PCI_SLOT}, $((ALPHA_VRAM_TOTAL_BYTES / 1024 / 1024)) MiB VRAM)"
+
+  if [[ -n "${HIP_VISIBLE_DEVICES:-}" ]]; then
+    ALPHA_HIP_DEV_IDX="$HIP_VISIBLE_DEVICES"
+  elif command -v rocminfo >/dev/null 2>&1; then
+    local hip_idx
+    hip_idx="$(rocminfo 2>/dev/null | python3 -c '
+import re, sys
+text = sys.stdin.read()
+agents = re.split(r"\*{7,}\s*\nAgent\s+\d+", text)
+gpu_idx = 0
+found = None
+for ag in agents:
+    if not re.search(r"Device Type:\s*GPU\b", ag):
+        continue
+    name_m = re.search(r"^\s*Name:\s*(.+)$", ag, flags=re.M)
+    mkt_m = re.search(r"^\s*Marketing Name:\s*(.+)$", ag, flags=re.M)
+    name = name_m.group(1).strip().lower() if name_m else ""
+    mkt = mkt_m.group(1).strip().lower() if mkt_m else ""
+    if name == "gfx1201" or "rx 9070" in mkt or "radeon rx" in mkt:
+        found = str(gpu_idx)
+        break
+    gpu_idx += 1
+print(found if found is not None else "0")
+' 2>/dev/null || echo "0")"
+    ALPHA_HIP_DEV_IDX="${hip_idx:-0}"
+  else
+    ALPHA_HIP_DEV_IDX="0"
+  fi
+
+  log_info "Detected Alpha discrete GPU: ${ALPHA_DRM_CARD} (PCI ${ALPHA_PCI_SLOT}, $((ALPHA_VRAM_TOTAL_BYTES / 1024 / 1024)) MiB VRAM, Vulkan=${ALPHA_VK_DEV_IDX}, HIP/ROCm=${ALPHA_HIP_DEV_IDX})"
 }
 
 discover_environment() {

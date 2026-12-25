@@ -27,10 +27,14 @@ ALPHA_MCLK_STEP="${ALPHA_MCLK_STEP:-5}"
 BRAVO_VARIANCE_THRESHOLD_PCT="${BRAVO_VARIANCE_THRESHOLD_PCT:-1.5}"
 BRAVO_LOCK_CLOCK="${BRAVO_LOCK_CLOCK:-1755}"
 WARMUP_SECONDS="${WARMUP_SECONDS:-10}"
-BENCH_PP="${BENCH_PP:-512}"
+BENCH_PP="${BENCH_PP:-2048}"
 BENCH_TG="${BENCH_TG:-128}"
 BENCH_REPS="${BENCH_REPS:-5}"
 BENCH_NGL="${BENCH_NGL:-99}"
+PPL_CHUNKS="${PPL_CHUNKS:-8}"
+KLD_DRIFT_WARN="${KLD_DRIFT_WARN:-0.01}"
+RUN_BACKEND_OPS="${RUN_BACKEND_OPS:-1}"
+BACKEND_OPS_FILTER="${BACKEND_OPS_FILTER:-MUL_MAT,MUL_MAT_ID,FLASH_ATTN_EXT,ROPE,RMS_NORM,GET_ROWS,SOFT_MAX}"
 REGRESSION_THRESHOLD_PCT="${REGRESSION_THRESHOLD_PCT:-10.0}"
 PPL_DRIFT_WARN_PCT="${PPL_DRIFT_WARN_PCT:-0.5}"
 GITHUB_PAGES_BASE_URL="${GITHUB_PAGES_BASE_URL:-https://nathanw0821.github.io/rdna4-cuda-diff}"
@@ -81,6 +85,7 @@ Options:
   --models LIST          Comma-separated model IDs from config/models.json
   --lanes LIST           Comma-separated lanes (default: bravo-cuda,alpha-vulkan,alpha-rocm)
   --skip-build           Reuse already-built binaries for --sha
+  --skip-backend-ops     Skip test-backend-ops correctness checks for this run
   --no-pin               Do not pin Alpha amdgpu clocks (marks run dirty; blocks auto-publish)
   --lock-bravo-clocks    Force Bravo nvidia-smi -lgc lock even if variance <= threshold
   --allow-dirty          Warn instead of aborting on VRAM gate (marks run dirty; blocks auto-publish)
@@ -97,6 +102,7 @@ while [[ $# -gt 0 ]]; do
     --models)            FILTER_MODELS="$2"; shift 2 ;;
     --lanes)             FILTER_LANES="$2"; shift 2 ;;
     --skip-build)        SKIP_BUILD=1; shift ;;
+    --skip-backend-ops)  RUN_BACKEND_OPS=0; shift ;;
     --no-pin)            NO_PIN=1; shift ;;
     --lock-bravo-clocks) LOCK_BRAVO_CLOCKS=1; shift ;;
     --allow-dirty)       ALLOW_DIRTY=1; shift ;;
@@ -147,7 +153,15 @@ register_cleanup "rm -rf '$RUN_TMP'"
 sync_llama_source "$TARGET_REF"
 
 declare -A LANE_BUILD_OK=()
-IFS=',' read -r -a LANES_ARR <<<"$FILTER_LANES"
+IFS=',' read -r -a RAW_LANES_ARR <<<"$FILTER_LANES"
+# Always execute bravo-cuda first when present so baseline logits/completions exist for candidate lanes.
+LANES_ARR=()
+for lane in "${RAW_LANES_ARR[@]}"; do
+  [[ "$lane" == "bravo-cuda" ]] && LANES_ARR+=("$lane")
+done
+for lane in "${RAW_LANES_ARR[@]}"; do
+  [[ "$lane" != "bravo-cuda" ]] && LANES_ARR+=("$lane")
+done
 BRAVO_BUILD_PID=""
 if [[ "$SKIP_BUILD" -eq 1 ]]; then
   for lane in "${LANES_ARR[@]}"; do
@@ -203,7 +217,16 @@ RUN_ID="$(date -u '+%Y%m%dT%H%M%SZ')-${TARGET_SHORT_SHA}"
 META_JSON="${RUN_TMP}/metadata.json"
 collect_metadata_json "$META_JSON" "$TARGET_SHA" "$TARGET_SHORT_SHA" "$RUN_ID" "$TS_UTC"
 
-# 9. Run benchmark matrix (bravo-cuda first as golden baseline)
+# 9. Run backend-ops correctness gate & benchmark matrix (bravo-cuda first as golden baseline)
+log_section "Running Backend Op Correctness Checks (${TARGET_SHORT_SHA})"
+OPS_JSON="${RUN_TMP}/backend_ops.json"
+echo '{}' >"$OPS_JSON"
+for lane in "${LANES_ARR[@]}"; do
+  lane_ops="${RUN_TMP}/backend_ops_${lane}.json"
+  run_backend_ops_lane "$lane" "$RUN_TMP" "$lane_ops" "${LANE_BUILD_OK[$lane]:-0}"
+  jq --arg lane "$lane" --slurpfile o "$lane_ops" '.[$lane] = $o[0]' "$OPS_JSON" >"${OPS_JSON}.next" && mv "${OPS_JSON}.next" "$OPS_JSON"
+done
+
 log_section "Running Benchmark Matrix (${TARGET_SHORT_SHA})"
 LANE_FILES=()
 for model_id in "${MODEL_IDS[@]}"; do
@@ -217,10 +240,33 @@ for model_id in "${MODEL_IDS[@]}"; do
     run_single_lane_model "$lane" "$model_id" "$model_file" "$RUN_TMP" "$out_j" "${LANE_BUILD_OK[$lane]:-0}"
     LANE_FILES+=("$out_j")
   done
+  rm -f "${RUN_TMP}/bravo-cuda/${model_id}/base_logits.bin"
 done
 
 LANES_JSON="${RUN_TMP}/lanes.json"
 jq -s '.' "${LANE_FILES[@]}" >"$LANES_JSON"
+
+PPL_CORPUS_NAME="ppl_corpus.txt"
+if [[ -f "${ALPHA_MODEL_DIR}/wiki.test.raw" ]]; then
+  PPL_CORPUS_NAME="wikitext-2"
+fi
+BENCH_CONFIG_JSON="${RUN_TMP}/benchmark_config.json"
+python3 - "$BENCH_CONFIG_JSON" "$BENCH_PP" "$BENCH_TG" "$BENCH_REPS" "$PPL_CORPUS_NAME" "$PPL_CHUNKS" <<'PY'
+import json, sys
+out, pp, tg, reps, corpus, chunks = sys.argv[1:]
+json.dump(
+    {
+        "bench_pp": int(pp),
+        "bench_tg": int(tg),
+        "bench_reps": int(reps),
+        "ppl_corpus": corpus,
+        "ppl_chunks": int(chunks),
+        "fa_mode": 1,
+    },
+    open(out, "w", encoding="utf-8"),
+    indent=2,
+)
+PY
 
 # 10. Assemble, analyze regressions, validate schema, append history
 ROW_JSON="${RUN_TMP}/row.json"
@@ -232,6 +278,8 @@ ASM_ARGS=(
   --metadata "$META_JSON"
   --models "$MANIFEST_PATH"
   --lanes "$LANES_JSON"
+  --benchmark-config "$BENCH_CONFIG_JSON"
+  --backend-ops "$OPS_JSON"
   --dirty-reasons "$DIRTY_REASONS_JSON"
   --warnings "$WARNINGS_JSON"
   --output "$ROW_JSON"
@@ -246,9 +294,11 @@ python3 "${REPO_ROOT}/scripts/analyze_regression.py" \
   --row "$ROW_JSON" \
   --history "$HISTORY_FILE" \
   --llama-repo "$ALPHA_LLAMA_SRC" \
+  --models-config "${REPO_ROOT}/config/models.json" \
   --reports-dir "${REPO_ROOT}/reports" \
   --threshold-pct "$REGRESSION_THRESHOLD_PCT" \
   --ppl-drift-warn-pct "$PPL_DRIFT_WARN_PCT" \
+  --kld-warn "$KLD_DRIFT_WARN" \
   --pages-base-url "$GITHUB_PAGES_BASE_URL"
 
 python3 "${REPO_ROOT}/scripts/validate_schema.py" "$ROW_JSON"

@@ -1,5 +1,6 @@
 {
   "schema_version": "1.0",
+  "description": "Single fixed prompt used for the timed TTFT/completion probe across lanes.",
   "sampling": {
     "temp": 0.0,
     "seed": 42,
@@ -13,16 +14,6 @@
       "id": "reasoning_matrix_tiled",
       "category": "technical_reasoning",
       "text": "Explain concisely in four numbered points why tiled matrix multiplication improves GPU arithmetic intensity compared to a naive triple-loop kernel, referencing shared memory reuse and global memory bandwidth."
-    },
-    {
-      "id": "code_ring_buffer",
-      "category": "code_generation",
-      "text": "Write a minimal, thread-safe Python class RingBuffer(capacity: int) using only the standard library with push(item), pop(), and __len__(), raising IndexError on pop when empty and overwriting the oldest element when full."
-    },
-    {
-      "id": "math_determinant_trace",
-      "category": "structured_math",
-      "text": "Given A = [[4, 2, -1], [0, 3, 5], [1, -2, 6]], compute the trace and determinant step by step, then state the final values in the exact format: TRACE=<int> DET=<int>."
     }
   ]
 }

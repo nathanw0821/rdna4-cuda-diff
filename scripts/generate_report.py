@@ -146,22 +146,39 @@ def render_markdown_summary(rows: list[dict[str, Any]]) -> str:
     ts = latest["timestamp_utc"]
     alpha = latest["environment"]["alpha"]
     dpm = alpha["amdgpu_dpm"]
+    bcfg = latest.get("benchmark_config") or {}
+    cfg_note = ""
+    if bcfg:
+        cfg_note = f" · `pp{bcfg.get('bench_pp', 512)}/tg{bcfg.get('bench_tg', 128)}` · `{bcfg.get('ppl_corpus', 'ppl_corpus.txt')}`"
+
+    has_kld = any(
+        e.get("lane") != "bravo-cuda" and (e.get("drift_vs_cuda") or {}).get("mean_kld") is not None
+        for e in latest.get("lanes", [])
+    )
+    drift_hdr = "Mean KLD (Top-1)" if has_kld else "PPL Δ vs CUDA"
 
     lines = [
         f"**Latest run:** `{short_sha}` · Status: **{status}** · UTC: `{ts}` · "
-        f"`amdgpu` level: `{dpm['performance_level']}` (`pinned={dpm['pinned']}`)",
+        f"`amdgpu` level: `{dpm['performance_level']}` (`pinned={dpm['pinned']}`){cfg_note}",
         "",
-        "| Model | Lane | Status | PP tok/s | TG tok/s | TTFT (ms) | Peak VRAM (MiB) | PPL Δ vs CUDA |",
+        f"| Model | Lane | Status | PP tok/s | TG tok/s | TTFT (ms) | Peak VRAM (MiB) | {drift_hdr} |",
         "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     for entry in latest.get("lanes", []):
         drift = entry.get("drift_vs_cuda") or {}
-        ppl_d = "baseline" if entry["lane"] == "bravo-cuda" else _fmt_num(drift.get("ppl_delta"), 4)
+        if entry["lane"] == "bravo-cuda":
+            drift_col = "baseline"
+        elif has_kld and drift.get("mean_kld") is not None:
+            top1 = drift.get("same_top_p_pct")
+            top1_txt = f" ({top1:.1f}%)" if top1 is not None else ""
+            drift_col = f"{drift['mean_kld']:.4f}{top1_txt}"
+        else:
+            drift_col = _fmt_num(drift.get("ppl_delta"), 4)
         lines.append(
             f"| `{entry['model_id']}` | `{entry['lane']}` | `{entry['status']}` | "
             f"{_fmt_with_sd_md(entry.get('pp_tok_s'), entry.get('pp_stddev'), 1)} | "
             f"{_fmt_with_sd_md(entry.get('tg_tok_s'), entry.get('tg_stddev'), 1)} | "
-            f"{_fmt_num(entry.get('ttft_ms'), 1)} | {_fmt_num(entry.get('peak_vram_mb'), 0)} | {ppl_d} |"
+            f"{_fmt_num(entry.get('ttft_ms'), 1)} | {_fmt_num(entry.get('peak_vram_mb'), 0)} | {drift_col} |"
         )
     return "\n".join(lines)
 
@@ -209,6 +226,19 @@ def render_html(rows: list[dict[str, Any]]) -> str:
             drift_title = ""
             if e["lane"] == "bravo-cuda":
                 drift_cell = "golden"
+            elif drift.get("mean_kld") is not None:
+                kld_v = drift["mean_kld"]
+                top1_v = drift.get("same_top_p_pct")
+                top1_part = f" · top1 {top1_v:.1f}%" if top1_v is not None else ""
+                drift_cell = f"KLD {kld_v:.4f}{top1_part}"
+                tip_parts = [f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)}"]
+                if drift.get("max_kld") is not None:
+                    tip_parts.append(f"max KLD {drift['max_kld']:.4f}")
+                if drift.get("p99_kld") is not None:
+                    tip_parts.append(f"p99 KLD {drift['p99_kld']:.4f}")
+                if drift.get("first_divergence_token") is not None:
+                    tip_parts.append(f"greedy div@word {drift['first_divergence_token']}")
+                drift_title = f' title="{html.escape(" · ".join(tip_parts))}"'
             elif drift.get("exact_match") is True:
                 drift_cell = f"exact (ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)})"
             else:
@@ -216,17 +246,18 @@ def render_html(rows: list[dict[str, Any]]) -> str:
                 tot = drift.get("total_tokens_compared")
                 first_div = drift.get("first_divergence_token")
                 if first_div is not None:
-                    drift_cell = f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)} · div@tok {first_div}"
-                    drift_title = f' title="{html.escape(f"{mm}/{tot} positional diffs after token {first_div}")}"'
+                    drift_cell = f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)} · div@word {first_div}"
+                    drift_title = f' title="{html.escape(f"{mm}/{tot} positional word diffs after word {first_div}")}"'
                 else:
-                    drift_cell = f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)} ({mm if mm is not None else '—'}/{tot if tot is not None else '—'} pos)"
+                    drift_cell = f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)} ({mm if mm is not None else '—'}/{tot if tot is not None else '—'} words)"
             st_cls = "ok" if e["status"] == "pass" else "bad"
+            pcap_pill = ' <span class="pill dirty" title="Power cap active during run">power-cap</span>' if e.get("power_capped") else ""
             table_rows.append(
                 f'<tr data-model="{html.escape(e["model_id"])}">'
                 f'<td><code>{html.escape(e["model_id"])}</code></td>'
                 f'<td><span class="dot" style="background:{LANE_COLORS.get(e["lane"], "#94a3b8")}"></span>'
                 f'{html.escape(e["lane"])}</td>'
-                f'<td><span class="pill {st_cls}">{html.escape(e["status"].upper())}</span></td>'
+                f'<td><span class="pill {st_cls}">{html.escape(e["status"].upper())}</span>{pcap_pill}</td>'
                 f'<td class="num">{_fmt_with_sd_html(e.get("pp_tok_s"), e.get("pp_stddev"), 1)}</td>'
                 f'<td class="num muted">{pp_ratio}</td>'
                 f'<td class="num">{_fmt_with_sd_html(e.get("tg_tok_s"), e.get("tg_stddev"), 1)}</td>'
@@ -318,6 +349,17 @@ def render_html(rows: list[dict[str, Any]]) -> str:
                 f"<td><code>{html.escape(minfo['quant'])}</code></td>"
                 f"<td><code>{html.escape(minfo['sha256'])}</code></td></tr>"
             )
+        bops = latest.get("backend_ops")
+        tests_flag = "-DLLAMA_BUILD_TESTS=ON" if bops else "-DLLAMA_BUILD_TESTS=OFF"
+        bops_row = ""
+        if bops:
+            parts = []
+            for lane_k in LANE_ORDER:
+                if lane_k in bops:
+                    bi = bops[lane_k]
+                    parts.append(f"{lane_k}: {bi.get('status', 'unknown').upper()} ({bi.get('passed', 0)}/{bi.get('total', 0)})")
+            if parts:
+                bops_row = f'<tr><td>Backend Ops</td><td colspan="2"><code>{html.escape(" · ".join(parts))}</code></td></tr>'
         env_card_html = (
             '<div class="card">'
             '<div class="card-head"><h2>Environment &amp; Pinned Model SHA-256s</h2>'
@@ -330,8 +372,9 @@ def render_html(rows: list[dict[str, Any]]) -> str:
             f'<tr><td>Compute Stack</td><td>ROCm <code>{html.escape(lat_alpha["rocm_version"])}</code> · Mesa <code>{html.escape(lat_alpha["mesa_version"])}</code></td>'
             f'<td>CUDA <code>{html.escape(lat_bravo["cuda_version"])}</code> · Driver <code>{html.escape(lat_bravo["nvidia_driver"])}</code></td></tr>'
             '<tr><td>Build Flags</td>'
-            '<td>ROCm: <code>-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201</code> · Vulkan: <code>-DGGML_VULKAN=ON</code></td>'
-            '<td>CUDA: <code>-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86</code></td></tr>'
+            f'<td><code>{tests_flag}</code> · ROCm: <code>-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201</code> · Vulkan: <code>-DGGML_VULKAN=ON</code></td>'
+            f'<td><code>{tests_flag}</code> · CUDA: <code>-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86</code></td></tr>'
+            f'{bops_row}'
             f'<tr><td>Clock / Power State</td><td><code>{html.escape(alpha_clk_label)}</code></td>'
             f'<td>{html.escape(bravo_clk_desc)} · {html.escape(bravo_plim)} cap</td></tr>'
             '</tbody></table></div>'

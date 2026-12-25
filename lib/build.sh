@@ -53,7 +53,7 @@ build_alpha_lane() {
   local logf="${ALPHA_WORK_DIR}/builds/${TARGET_SHORT_SHA}/${lane}.build.log"
   mkdir -p "$bdir"
 
-  local cmake_args=("-S" "$ALPHA_LLAMA_SRC" "-B" "$bdir" "-G" "Ninja" "-DCMAKE_BUILD_TYPE=Release" "-DLLAMA_BUILD_TESTS=OFF" "-DBUILD_SHARED_LIBS=ON")
+  local cmake_args=("-S" "$ALPHA_LLAMA_SRC" "-B" "$bdir" "-G" "Ninja" "-DCMAKE_BUILD_TYPE=Release" "-DLLAMA_BUILD_TESTS=ON" "-DBUILD_SHARED_LIBS=ON")
   if [[ "${USE_CCACHE:-1}" -eq 1 ]] && command -v ccache >/dev/null 2>&1; then
     cmake_args+=("-DCMAKE_C_COMPILER_LAUNCHER=ccache" "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache")
     if [[ "$lane" == "alpha-rocm" ]]; then
@@ -85,7 +85,7 @@ build_alpha_lane() {
     mark_dirty "build_failed:${lane}"
     return 1
   fi
-  if ! cmake --build "$bdir" --config Release --target llama-bench llama-cli llama-perplexity -j"$(nproc)" >>"$logf" 2>&1; then
+  if ! cmake --build "$bdir" --config Release --target llama-bench llama-cli llama-perplexity test-backend-ops -j"$(nproc)" >>"$logf" 2>&1; then
     log_err "[${lane}] build failed (see ${logf})"
     mark_dirty "build_failed:${lane}"
     return 1
@@ -112,10 +112,10 @@ build_bravo_cuda() {
       -DCMAKE_BUILD_TYPE=Release \
       -DGGML_CUDA=ON \
       -DCMAKE_CUDA_ARCHITECTURES=86 \
-      -DLLAMA_BUILD_TESTS=OFF \
+      -DLLAMA_BUILD_TESTS=ON \
       -DBUILD_SHARED_LIBS=ON \
       ${ccache_flags} >${logf} 2>&1 && \
-    PATH=/opt/cuda/bin:\$PATH cmake --build ${bdir} --config Release --target llama-bench llama-cli llama-perplexity -j\$(nproc) >>${logf} 2>&1"; then
+    PATH=/opt/cuda/bin:\$PATH cmake --build ${bdir} --config Release --target llama-bench llama-cli llama-perplexity test-backend-ops -j\$(nproc) >>${logf} 2>&1"; then
     log_err "[bravo-cuda] Remote build failed (see ${BRAVO_HOST}:${logf})"
     mark_dirty "build_failed:bravo-cuda"
     return 1

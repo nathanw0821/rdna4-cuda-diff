@@ -20,9 +20,13 @@ SUSPECT_PATHSPECS = [
     "ggml/src/ggml-backend.cpp",
     "ggml/src/ggml-backend-reg.cpp",
     "ggml/src/ggml-quants.c",
+    "ggml/src/ggml-cpu/quants.c",
     "ggml/src/ggml-opt.cpp",
     "ggml/src/ggml-impl.h",
     "ggml/include",
+    "src/llama-graph.cpp",
+    "src/models",
+    "tools/llama-bench",
 ]
 
 
@@ -50,13 +54,33 @@ def detect_regressions(
     ppl_drift_warn_pct: float = 0.5,
     ttft_warn_pct: float = 25.0,
     ttft_warn_abs_ms: float = 30.0,
+    kld_warn: float = 0.01,
 ) -> list[dict[str, Any]]:
-    """Compare current_row against prev_row for crashes, >threshold_pct throughput drops, TTFT warnings, and relative PPL drift."""
+    """Compare current_row against prev_row for op failures, crashes, >threshold_pct throughput drops, TTFT warnings, and KLD/PPL drift."""
     regressions: list[dict[str, Any]] = []
     prev_map: dict[tuple[str, str], dict[str, Any]] = {}
     if prev_row is not None:
         for entry in prev_row.get("lanes", []):
             prev_map[(entry["lane"], entry["model_id"])] = entry
+
+    prev_pp = (prev_row.get("benchmark_config") or {}).get("bench_pp", 512) if prev_row is not None else None
+    curr_pp = (current_row.get("benchmark_config") or {}).get("bench_pp", 512)
+    skip_pp_cmp = prev_row is not None and prev_pp != curr_pp
+
+    for lane_name, ops in (current_row.get("backend_ops") or {}).items():
+        ost = ops.get("status")
+        if ost in ("fail", "error"):
+            regressions.append(
+                {
+                    "lane": lane_name,
+                    "model_id": "backend-ops",
+                    "metric": "test-backend-ops",
+                    "prev_value": "pass",
+                    "curr_value": f"{ops.get('passed', 0)}/{ops.get('total', 0)} ({ost})",
+                    "delta_pct": None,
+                    "kind": "op_fail",
+                }
+            )
 
     cuda_ppl_map: dict[str, float] = {}
     for entry in current_row.get("lanes", []):
@@ -100,8 +124,10 @@ def detect_regressions(
 
         prev = prev_map.get((lane, model_id))
         if prev and prev.get("status") == "pass":
-            # Higher-is-better throughput metrics.
+            # Higher-is-better throughput metrics (skip pp_tok_s if bench_pp changed across runs).
             for metric in ("pp_tok_s", "tg_tok_s"):
+                if metric == "pp_tok_s" and skip_pp_cmp:
+                    continue
                 pv = prev.get(metric)
                 cv = curr.get(metric)
                 if pv is not None and cv is not None and pv > 0:
@@ -152,6 +178,19 @@ def detect_regressions(
         # Output drift vs Bravo CUDA golden baseline (skip CUDA itself).
         if lane != "bravo-cuda":
             drift = curr.get("drift_vs_cuda") or {}
+            mean_kld = drift.get("mean_kld")
+            if mean_kld is not None and float(mean_kld) > kld_warn:
+                regressions.append(
+                    {
+                        "lane": lane,
+                        "model_id": model_id,
+                        "metric": "mean_kld",
+                        "prev_value": 0.0,
+                        "curr_value": float(mean_kld),
+                        "delta_pct": None,
+                        "kind": "drift",
+                    }
+                )
             ppl_delta = drift.get("ppl_delta")
             ref_ppl = cuda_ppl_map.get(model_id) or drift.get("ppl_value")
             if ppl_delta is not None and ref_ppl is not None and ref_ppl > 0:
@@ -256,6 +295,7 @@ def render_issue_template(
     regressions: list[dict[str, Any]],
     suspect_commits: list[dict[str, str]],
     pages_base_url: str,
+    models_cfg: dict[str, Any] | None = None,
 ) -> str:
     env = row["environment"]
     alpha = env["alpha"]
@@ -264,6 +304,10 @@ def render_issue_template(
     short_sha = row["llama_cpp_short_sha"]
     first_red = row["llama_cpp_sha"]
     diff_url = f"{pages_base_url.rstrip('/')}/#run-{short_sha}"
+    bcfg = row.get("benchmark_config") or {}
+    bench_pp = int(bcfg.get("bench_pp", 512))
+    bench_tg = int(bcfg.get("bench_tg", 128))
+    bench_reps = int(bcfg.get("bench_reps", 5))
 
     reg_lines = []
     for reg in regressions:
@@ -273,11 +317,30 @@ def render_issue_template(
             f"`{reg['metric']}`: `{reg['prev_value']}` -> `{reg['curr_value']}`{delta}"
         )
 
-    # Pick first affected model for the repro command.
-    affected_model_id = regressions[0]["model_id"] if regressions else ""
-    model_info = row.get("models", {}).get(affected_model_id, {})
+    # Pick first non-backend-ops affected model (or fallback to first model in row).
+    affected_model_id = next(
+        (r["model_id"] for r in regressions if r.get("model_id") and r["model_id"] != "backend-ops"),
+        next(iter(row.get("models", {}).keys()), ""),
+    )
+    model_info = dict(row.get("models", {}).get(affected_model_id, {}))
+    if models_cfg and affected_model_id:
+        for m in models_cfg.get("models", []):
+            if m.get("id") == affected_model_id:
+                model_info.setdefault("hf_repo", m.get("hf_repo"))
+                model_info.setdefault("download_url", m.get("download_url"))
+                break
     model_file = model_info.get("filename", "<model.gguf>")
     model_sha = model_info.get("sha256", "<sha256>")
+    hf_repo = model_info.get("hf_repo")
+    download_url = model_info.get("download_url")
+    model_src_line = ""
+    if hf_repo or download_url:
+        parts = []
+        if hf_repo:
+            parts.append(f"HF repo: `{hf_repo}`")
+        if download_url:
+            parts.append(f"[Download]({download_url})")
+        model_src_line = " · ".join(parts) + "\n"
 
     commit_lines = (
         "\n".join(f"- `{c['sha']}` {c['subject']}" for c in suspect_commits)
@@ -287,20 +350,70 @@ def render_issue_template(
 
     affected_lane = regressions[0]["lane"] if regressions else "alpha-rocm"
     if affected_lane == "alpha-rocm":
+        cmake_cmd = (
+            "HIPCXX=\"$(hipconfig -l)/clang\" HIP_PATH=\"$(hipconfig -R)\" "
+            "cmake -B build-rocm -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON "
+            "-DLLAMA_BUILD_TESTS=ON -DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201\n"
+            "cmake --build build-rocm --config Release --target llama-bench llama-cli llama-perplexity test-backend-ops -j"
+        )
         repro_cmd = (
             f"HIP_VISIBLE_DEVICES=0 ./build-rocm/bin/llama-bench "
-            f"-m {model_file} -p 512 -n 128 -ngl 99 -fa 1 -r 5 -o json"
+            f"-m {model_file} -p {bench_pp} -n {bench_tg} -ngl 99 -fa 1 -r {bench_reps} -o json"
         )
     elif affected_lane == "alpha-vulkan":
+        cmake_cmd = (
+            "cmake -B build-vulkan -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON "
+            "-DLLAMA_BUILD_TESTS=ON -DGGML_VULKAN=ON\n"
+            "cmake --build build-vulkan --config Release --target llama-bench llama-cli llama-perplexity test-backend-ops -j"
+        )
         repro_cmd = (
             f"GGML_VK_VISIBLE_DEVICES=0 ./build-vulkan/bin/llama-bench "
-            f"-m {model_file} -p 512 -n 128 -ngl 99 -fa 1 -r 5 -o json"
+            f"-m {model_file} -p {bench_pp} -n {bench_tg} -ngl 99 -fa 1 -r {bench_reps} -o json"
         )
     else:
+        cmake_cmd = (
+            "cmake -B build-cuda -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON "
+            "-DLLAMA_BUILD_TESTS=ON -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86\n"
+            "cmake --build build-cuda --config Release --target llama-bench llama-cli llama-perplexity test-backend-ops -j"
+        )
         repro_cmd = (
             f"./build-cuda/bin/llama-bench "
-            f"-m {model_file} -p 512 -n 128 -ngl 99 -fa 1 -r 5 -o json"
+            f"-m {model_file} -p {bench_pp} -n {bench_tg} -ngl 99 -fa 1 -r {bench_reps} -o json"
         )
+
+    extra_sections: list[str] = []
+    op_fails = [r for r in regressions if r.get("kind") == "op_fail"]
+    if op_fails:
+        bops = row.get("backend_ops") or {}
+        ops_lines = ["### Failing `test-backend-ops` Cases", ""]
+        for r in op_fails:
+            ol = r["lane"]
+            oinfo = bops.get(ol) or {}
+            ofilter = oinfo.get("ops_filter") or "MUL_MAT,MUL_MAT_ID,FLASH_ATTN_EXT,ROPE,RMS_NORM,GET_ROWS,SOFT_MAX"
+            b_name = "ROCm0" if ol == "alpha-rocm" else ("Vulkan0" if ol == "alpha-vulkan" else "CUDA0")
+            b_env = "HIP_VISIBLE_DEVICES=0 " if ol == "alpha-rocm" else ("GGML_VK_VISIBLE_DEVICES=0 " if ol == "alpha-vulkan" else "")
+            b_dir = "build-rocm" if ol == "alpha-rocm" else ("build-vulkan" if ol == "alpha-vulkan" else "build-cuda")
+            ops_lines.append(f"**{ol}** (`{oinfo.get('passed', 0)}/{oinfo.get('total', 0)}` passed, exit `{oinfo.get('exit_code', 1)}`):")
+            ops_lines.append("```bash")
+            ops_lines.append(f"{b_env}./{b_dir}/bin/test-backend-ops test -b {b_name} -o '{ofilter}'")
+            ops_lines.append("```")
+            for fop in (oinfo.get("failed_ops") or [])[:20]:
+                ops_lines.append(f"- `{fop}`")
+            ops_lines.append("")
+        extra_sections.append("\n".join(ops_lines).rstrip())
+
+    log_blocks: list[str] = []
+    for ln in row.get("lanes", []):
+        if ln.get("status") in ("crash", "build_fail") and (ln.get("stderr_tail") or "").strip():
+            tail_txt = ln["stderr_tail"].strip()
+            log_blocks.append(
+                f"<details><summary>Stderr / Build Log Tail ({ln['lane']} / {ln['model_id']})</summary>\n\n"
+                f"```text\n{tail_txt}\n```\n\n</details>"
+            )
+    if log_blocks:
+        extra_sections.append("### Failure Logs\n\n" + "\n\n".join(log_blocks))
+
+    extra_md = ("\n\n" + "\n\n".join(extra_sections)) if extra_sections else ""
 
     return f"""### Summary
 
@@ -314,7 +427,7 @@ Daily automated differential benchmark (`RDNA 4 vs CUDA`) detected a regression/
 
 {chr(10).join(reg_lines)}
 
-### Candidate Suspect Commits (`ggml-cuda/hip`, `ggml-vulkan`, core `ggml`)
+### Candidate Suspect Commits (`ggml-cuda/hip`, `ggml-vulkan`, core `ggml`, `src/models`)
 
 {commit_lines}
 
@@ -328,13 +441,15 @@ Daily automated differential benchmark (`RDNA 4 vs CUDA`) detected a regression/
 | Mesa | `{alpha['mesa_version']}` | N/A |
 | Clock state | `level={dpm['performance_level']}`, `sclk={dpm['sclk_active_mhz']}` / ceil `{dpm['sclk_ceiling_mhz']}` MHz (`pinned={dpm['pinned']}`) | `locked={bravo['clocks']['locked']}`, `lock_mhz={bravo['clocks']['lock_mhz']}`, `power_limit={bravo['clocks']['power_limit_w']}W` |
 
-### Exact Repro Command
+### Build & Exact Repro Command
 
 Model: `{model_file}` (SHA-256: `{model_sha}`)
-
+{model_src_line}
 ```bash
+{cmake_cmd}
 {repro_cmd}
 ```
+{extra_md}
 
 {CLOSING_LINE}
 """
@@ -349,6 +464,8 @@ def analyze_row(
     ppl_drift_warn_pct: float = 0.5,
     ttft_warn_pct: float = 25.0,
     ttft_warn_abs_ms: float = 30.0,
+    kld_warn: float = 0.01,
+    models_cfg: dict[str, Any] | None = None,
     pages_base_url: str = "https://nathanw0821.github.io/rdna4-cuda-diff",
 ) -> tuple[dict[str, Any], str]:
     """Mutate a copy of row with regressions/suspect_commits/issue_template_path and return (row, alert_text)."""
@@ -364,10 +481,18 @@ def analyze_row(
         ppl_drift_warn_pct=ppl_drift_warn_pct,
         ttft_warn_pct=ttft_warn_pct,
         ttft_warn_abs_ms=ttft_warn_abs_ms,
+        kld_warn=kld_warn,
     )
     updated["regressions"] = regressions
 
     warnings = list(updated.get("warnings") or [])
+    if prev_row is not None:
+        prev_pp = (prev_row.get("benchmark_config") or {}).get("bench_pp", 512)
+        curr_pp = (updated.get("benchmark_config") or {}).get("bench_pp", 512)
+        if prev_pp != curr_pp:
+            note = f"Skipped pp_tok_s baseline comparison: bench_pp changed {prev_pp} -> {curr_pp}"
+            if note not in warnings:
+                warnings.append(note)
     for r in regressions:
         if r.get("kind") == "ttft_warn":
             note = (
@@ -378,8 +503,8 @@ def analyze_row(
                 warnings.append(note)
     updated["warnings"] = warnings
 
-    # Hard red conditions: crash, build_fail, or >threshold_pct steady-state throughput regression.
-    hard_red = any(r["kind"] in ("crash", "build_fail", "perf_regression") for r in regressions)
+    # Hard red conditions: op_fail, crash, build_fail, or >threshold_pct steady-state throughput regression.
+    hard_red = any(r["kind"] in ("op_fail", "crash", "build_fail", "perf_regression") for r in regressions)
 
     if updated.get("dirty"):
         updated["status"] = "dirty"
@@ -403,7 +528,9 @@ def analyze_row(
             rdir.mkdir(parents=True, exist_ok=True)
             issue_file = rdir / f"issue_{updated['llama_cpp_short_sha']}.md"
             issue_file.write_text(
-                render_issue_template(updated, last_green_sha, regressions, suspects, pages_base_url),
+                render_issue_template(
+                    updated, last_green_sha, regressions, suspects, pages_base_url, models_cfg=models_cfg
+                ),
                 encoding="utf-8",
             )
             issue_path_str = str(issue_file)
@@ -427,9 +554,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--row", required=True, help="Path to newly assembled row JSON (updated in-place)")
     parser.add_argument("--history", required=True, help="Path to existing results/history.jsonl")
     parser.add_argument("--llama-repo", default="", help="Path to local ggml-org/llama.cpp git checkout")
+    parser.add_argument("--models-config", default="", help="Optional path to config/models.json for HF URLs")
     parser.add_argument("--reports-dir", default="reports", help="Directory for generated issue templates")
     parser.add_argument("--threshold-pct", type=float, default=10.0)
     parser.add_argument("--ppl-drift-warn-pct", type=float, default=0.5, help="Warn on relative PPL delta > N%% vs CUDA")
+    parser.add_argument("--kld-warn", type=float, default=0.01, help="Warn on mean KL divergence > N vs CUDA")
     parser.add_argument("--ttft-warn-pct", type=float, default=25.0, help="Warn on TTFT increase > N%% (with --ttft-warn-abs-ms)")
     parser.add_argument("--ttft-warn-abs-ms", type=float, default=30.0, help="Warn on TTFT increase > N ms (with --ttft-warn-pct)")
     parser.add_argument("--ppl-drift-warn", type=float, default=None, help="Deprecated alias (ignored when --ppl-drift-warn-pct is used)")
@@ -439,6 +568,9 @@ def main(argv: list[str] | None = None) -> int:
     row_path = Path(args.row)
     row = json.loads(row_path.read_text(encoding="utf-8"))
     history = load_history(Path(args.history))
+    models_cfg = None
+    if args.models_config and Path(args.models_config).exists():
+        models_cfg = json.loads(Path(args.models_config).read_text(encoding="utf-8"))
 
     updated, alert_text = analyze_row(
         row,
@@ -449,6 +581,8 @@ def main(argv: list[str] | None = None) -> int:
         ppl_drift_warn_pct=args.ppl_drift_warn_pct,
         ttft_warn_pct=args.ttft_warn_pct,
         ttft_warn_abs_ms=args.ttft_warn_abs_ms,
+        kld_warn=args.kld_warn,
+        models_cfg=models_cfg,
         pages_base_url=args.pages_base_url,
     )
     row_path.write_text(json.dumps(updated, indent=2) + "\n", encoding="utf-8")

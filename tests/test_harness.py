@@ -256,6 +256,58 @@ class TestParseMetrics(unittest.TestCase):
         self.assertIsNone(d_exact["first_divergence_token"])
         self.assertTrue(d_exact["exact_match"])
 
+    def test_parse_kld_perplexity_output(self) -> None:
+        sample = """
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   6.123456 ±   0.234567
+Mean PPL(base)                :   6.110000 ±   0.230000
+
+====== KL divergence statistics ======
+Mean    KLD:   0.000412 ±   0.000018
+Maximum KLD:   0.041250
+99.0%   KLD:   0.003800
+
+====== Token probability statistics ======
+Same top p: 99.625 ± 0.120 %
+"""
+        parsed = parse_metrics.parse_perplexity_output(sample)
+        self.assertEqual(parsed["ppl_value"], 6.1235)
+        self.assertEqual(parsed["ppl_error"], 0.2346)
+        self.assertEqual(parsed["mean_kld"], 0.000412)
+        self.assertEqual(parsed["mean_kld_error"], 0.000018)
+        self.assertEqual(parsed["max_kld"], 0.04125)
+        self.assertEqual(parsed["p99_kld"], 0.0038)
+        self.assertEqual(parsed["same_top_p_pct"], 99.625)
+
+    def test_parse_backend_ops_csv(self) -> None:
+        header = "test_time,build_commit,backend_name,op_name,op_params,test_mode,supported,passed,error_message,time_us,flops,bandwidth_gb_s,memory_kb,n_runs,device_description,backend_reg_name"
+        pass_raw = "\n".join([
+            "WARNING: radv is not a conformant Vulkan implementation, testing use only.",
+            header,
+            "2026-12-25,5090ef288,Vulkan0,MUL_MAT,\"type_a=q4_0,ne=[64,64]\",test,1,1,,0,0,0,0,1,RX 9070 XT,Vulkan",
+            "2026-12-25,5090ef288,Vulkan0,ROPE,\"n=64\",test,0,0,,0,0,0,0,1,RX 9070 XT,Vulkan",
+            "1/1 tests passed",
+        ])
+        res_ok = parse_metrics.parse_backend_ops_csv(pass_raw, "MUL_MAT,ROPE", 0)
+        self.assertEqual(res_ok["status"], "pass")
+        self.assertEqual(res_ok["passed"], 1)
+        self.assertEqual(res_ok["total"], 1)
+        self.assertEqual(res_ok["failed_ops"], [])
+
+        fail_raw = "\n".join([
+            "ggml_cuda_init: found 1 device",
+            header,
+            "2026-12-25,5090ef288,ROCm0,MUL_MAT,\"type_a=q4_0\",test,1,1,,0,0,0,0,1,RX 9070 XT,ROCm",
+            "2026-12-25,5090ef288,ROCm0,MUL_MAT_ID,\"type_a=q4_K,ne=[128,128]\",test,1,0,NMSE = 0.05,0,0,0,0,1,RX 9070 XT,ROCm",
+        ])
+        res_fail = parse_metrics.parse_backend_ops_csv(fail_raw, "MUL_MAT,MUL_MAT_ID", 1)
+        self.assertEqual(res_fail["status"], "fail")
+        self.assertEqual(res_fail["passed"], 1)
+        self.assertEqual(res_fail["total"], 2)
+        self.assertEqual(len(res_fail["failed_ops"]), 1)
+        self.assertIn("MUL_MAT_ID", res_fail["failed_ops"][0])
+        self.assertIn("NMSE = 0.05", res_fail["failed_ops"][0])
+
     def test_bravo_thermal_throttle_exact_match(self) -> None:
         # Mirrors the exact parsing logic in lib/bench.sh so "Not Active" never trips True.
         def parse_throttle(lines: list[str]) -> bool:
@@ -460,10 +512,65 @@ class TestRegressionAndIssue(unittest.TestCase):
     def test_crash_triggers_fail_alert(self) -> None:
         prev = make_sample_row(sha="1" * 40, short_sha="111111111")
         curr = make_sample_row(sha="3" * 40, short_sha="333333333", rocm_status="crash")
+        models_cfg = {
+            "models": [
+                {
+                    "id": "dense-7b-q4",
+                    "hf_repo": "bartowski/Qwen2.5-7B-Instruct-GGUF",
+                    "download_url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+                }
+            ]
+        }
         with tempfile.TemporaryDirectory() as tmp:
-            updated, alert = analyze_regression.analyze_row(curr, [prev], reports_dir=tmp)
+            updated, alert = analyze_regression.analyze_row(curr, [prev], reports_dir=tmp, models_cfg=models_cfg)
             self.assertEqual(updated["status"], "red")
             self.assertIn("CRASH", alert)
+            issue_md = Path(updated["issue_template_path"]).read_text(encoding="utf-8")
+            self.assertIn("-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201", issue_md)
+            self.assertIn("bartowski/Qwen2.5-7B-Instruct-GGUF", issue_md)
+            self.assertIn("<details><summary>Stderr / Build Log Tail (alpha-rocm / dense-7b-q4)</summary>", issue_md)
+            self.assertIn("HIP error: illegal memory access", issue_md)
+
+    def test_op_fail_kld_warn_and_pp_shape_skip(self) -> None:
+        prev = make_sample_row(sha="1" * 40, short_sha="111111111", pp_rocm=3500.0)
+        curr = make_sample_row(sha="2" * 40, short_sha="222222222", pp_rocm=1500.0)
+        # bench_pp changed 512 -> 2048, so -57% pp_tok_s change must NOT trigger perf_regression.
+        curr["benchmark_config"] = {
+            "bench_pp": 2048,
+            "bench_tg": 128,
+            "bench_reps": 5,
+            "ppl_corpus": "wikitext-2",
+            "ppl_chunks": 8,
+            "fa_mode": 1,
+        }
+        curr["lanes"][2]["drift_vs_cuda"]["mean_kld"] = 0.025  # > 0.01 warn threshold
+        with tempfile.TemporaryDirectory() as tmp:
+            updated, _ = analyze_regression.analyze_row(curr, [prev], reports_dir=tmp, kld_warn=0.01)
+            self.assertEqual(updated["status"], "green")
+            self.assertEqual([r for r in updated["regressions"] if r["kind"] == "perf_regression"], [])
+            self.assertTrue(any("Skipped pp_tok_s baseline comparison" in w for w in updated["warnings"]))
+            self.assertTrue(any(r["kind"] == "drift" and r["metric"] == "mean_kld" for r in updated["regressions"]))
+
+        # op_fail triggers red and adds Failing test-backend-ops Cases section to issue template.
+        curr_op = make_sample_row(sha="3" * 40, short_sha="333333333")
+        curr_op["backend_ops"] = {
+            "alpha-rocm": {
+                "status": "fail",
+                "ops_filter": "MUL_MAT_ID",
+                "passed": 4,
+                "total": 5,
+                "failed_ops": ["MUL_MAT_ID(type_a=q4_K) — NMSE = 0.05"],
+                "exit_code": 1,
+            }
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            updated, alert = analyze_regression.analyze_row(curr_op, [prev], reports_dir=tmp)
+            self.assertEqual(updated["status"], "red")
+            self.assertIn("OP_FAIL", alert)
+            issue_md = Path(updated["issue_template_path"]).read_text(encoding="utf-8")
+            self.assertIn("### Failing `test-backend-ops` Cases", issue_md)
+            self.assertIn("test-backend-ops test -b ROCm0 -o 'MUL_MAT_ID'", issue_md)
+            self.assertIn("MUL_MAT_ID(type_a=q4_K) — NMSE = 0.05", issue_md)
 
 
 class TestGenerateReport(unittest.TestCase):
@@ -492,7 +599,7 @@ class TestGenerateReport(unittest.TestCase):
         rows[1]["lanes"][2]["drift_vs_cuda"]["first_divergence_token"] = 17
         rows[1]["lanes"][2]["drift_vs_cuda"]["exact_match"] = False
         html_div = generate_report.render_html(rows)
-        self.assertIn("div@tok 17", html_div)
+        self.assertIn("div@word 17", html_div)
 
         with tempfile.TemporaryDirectory() as tmp:
             rm = Path(tmp) / "README.md"
@@ -504,6 +611,46 @@ class TestGenerateReport(unittest.TestCase):
             out = rm.read_text(encoding="utf-8")
             self.assertIn("222222222", out)
             self.assertNotIn("\nold\n", out)
+
+    def test_html_and_markdown_kld_and_backend_ops(self) -> None:
+        row = make_sample_row(sha="5" * 40, short_sha="555555555")
+        row["benchmark_config"] = {
+            "bench_pp": 2048,
+            "bench_tg": 128,
+            "bench_reps": 5,
+            "ppl_corpus": "wikitext-2",
+            "ppl_chunks": 8,
+            "fa_mode": 1,
+        }
+        row["backend_ops"] = {
+            "bravo-cuda": {"status": "pass", "ops_filter": "MUL_MAT", "passed": 10, "total": 10, "failed_ops": [], "exit_code": 0},
+            "alpha-vulkan": {"status": "pass", "ops_filter": "MUL_MAT", "passed": 10, "total": 10, "failed_ops": [], "exit_code": 0},
+            "alpha-rocm": {"status": "pass", "ops_filter": "MUL_MAT", "passed": 10, "total": 10, "failed_ops": [], "exit_code": 0},
+        }
+        row["environment"]["alpha"]["vulkan_device_index"] = 0
+        row["environment"]["alpha"]["hip_device_index"] = 0
+        row["lanes"][0]["power_capped"] = True
+        row["lanes"][2]["drift_vs_cuda"].update(
+            {
+                "ppl_error": 0.12,
+                "mean_kld": 0.000412,
+                "mean_kld_error": 0.00001,
+                "max_kld": 0.025,
+                "p99_kld": 0.004,
+                "same_top_p_pct": 99.6,
+            }
+        )
+        self.assertEqual(validate_schema.validate_row(row), [])
+        html_doc = generate_report.render_html([row])
+        self.assertIn("KLD 0.0004 · top1 99.6%", html_doc)
+        self.assertIn("Backend Ops", html_doc)
+        self.assertIn("-DLLAMA_BUILD_TESTS=ON", html_doc)
+        self.assertIn("power-cap", html_doc)
+        md = generate_report.render_markdown_summary([row])
+        self.assertIn("Mean KLD (Top-1)", md)
+        self.assertIn("0.0004 (99.6%)", md)
+        self.assertIn("pp2048/tg128", md)
+        self.assertIn("wikitext-2", md)
 
 
 class TestPublishGuards(unittest.TestCase):

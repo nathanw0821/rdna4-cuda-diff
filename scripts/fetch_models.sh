@@ -116,6 +116,7 @@ for (( i=0; i<count; i++ )); do
   id="$(jq -r ".models[$i].id" "$MODELS_CFG")"
   fn="$(jq -r ".models[$i].filename" "$MODELS_CFG")"
   url="$(jq -r ".models[$i].download_url" "$MODELS_CFG")"
+  hf_repo="$(jq -r ".models[$i].hf_repo // empty" "$MODELS_CFG")"
   role="$(jq -r ".models[$i].role" "$MODELS_CFG")"
   quant="$(jq -r ".models[$i].quant" "$MODELS_CFG")"
   override_env="$(jq -r ".models[$i].local_override_env // empty" "$MODELS_CFG")"
@@ -146,9 +147,65 @@ for (( i=0; i<count; i++ )); do
   fi
 
   jq --arg id "$id" --arg fn "$fn" --arg sha "$sha" --arg role "$role" --arg quant "$quant" \
-    '.[$id] = {filename: $fn, sha256: $sha, role: $role, quant: $quant}' \
+    --arg hf_repo "$hf_repo" --arg download_url "$url" \
+    '.[$id] = {
+      filename: $fn,
+      sha256: $sha,
+      role: $role,
+      quant: $quant,
+      hf_repo: (if $hf_repo != "" then $hf_repo else null end),
+      download_url: (if $download_url != "" then $download_url else null end)
+    }' \
     "$manifest_tmp" >"${manifest_tmp}.next" && mv "${manifest_tmp}.next" "$manifest_tmp"
 done
 
 mv "$manifest_tmp" "$MANIFEST_OUT"
 log_info "Wrote verified manifest: ${MANIFEST_OUT}"
+
+fetch_wikitext2() {
+  local wt_url="https://huggingface.co/datasets/ggml-org/ci/resolve/main/wikitext-2-raw-v1.zip"
+  local wt_dest="${ALPHA_MODEL_DIR}/wiki.test.raw"
+  log_section "Fetching Official WikiText-2 Test Corpus"
+
+  if [[ ! -f "$wt_dest" ]]; then
+    local wt_tmp
+    wt_tmp="$(mktemp -d)"
+    log_info "Downloading wikitext-2-raw-v1.zip..."
+    if ! curl -fL --output "${wt_tmp}/wikitext-2-raw-v1.zip" "$wt_url"; then
+      rm -rf "$wt_tmp"
+      log_err "Failed to download WikiText-2 from ${wt_url}"
+      exit 1
+    fi
+    if command -v unzip >/dev/null 2>&1; then
+      unzip -oq "${wt_tmp}/wikitext-2-raw-v1.zip" "wikitext-2-raw/wiki.test.raw" -d "$wt_tmp"
+    else
+      python3 - "${wt_tmp}/wikitext-2-raw-v1.zip" "$wt_tmp" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as zf:
+    zf.extract("wikitext-2-raw/wiki.test.raw", sys.argv[2])
+PY
+    fi
+    cp "${wt_tmp}/wikitext-2-raw/wiki.test.raw" "$wt_dest"
+    rm -rf "$wt_tmp"
+  else
+    log_info "Already present: ${wt_dest}"
+  fi
+
+  local wt_sha
+  wt_sha="$(sha256sum "$wt_dest" | awk '{print $1}')"
+  log_info "[wikitext-2] SHA-256: ${wt_sha}"
+
+  if [[ "$SKIP_SYNC" -eq 0 ]]; then
+    bravo_ssh "mkdir -p ${BRAVO_MODEL_DIR}"
+    rsync -aL --partial --info=progress2 "$wt_dest" "${BRAVO_HOST}:${BRAVO_MODEL_DIR}/wiki.test.raw"
+    local remote_wt_sha
+    remote_wt_sha="$(bravo_ssh "sha256sum ${BRAVO_MODEL_DIR}/wiki.test.raw | awk '{print \$1}'")"
+    if [[ "$remote_wt_sha" != "$wt_sha" ]]; then
+      log_err "[wikitext-2] SHA-256 mismatch on Bravo! local=${wt_sha} remote=${remote_wt_sha}"
+      exit 1
+    fi
+    log_info "[wikitext-2] Synced & SHA-256 verified on Bravo."
+  fi
+}
+
+fetch_wikitext2
