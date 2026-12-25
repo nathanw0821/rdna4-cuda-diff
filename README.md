@@ -60,6 +60,12 @@ Fixed permanently across runs to isolate dense bandwidth, quant/dequant kernels,
 - **Full Per-Row Provenance**: Every row in `results/history.jsonl` captures UTC timestamp, `llama.cpp` SHA, kernels, `linux-firmware`, ROCm/Mesa/CUDA/driver versions, clock/power state, peak VRAM, and thermal-throttle status.
 - **Regression Alerting**: Compares each run against the last clean green run. Triggers **RED** (and generates `reports/issue_<short_sha>.md` with suspect commits touching `ggml-cuda/hip`, `ggml-vulkan`, and core `ggml`) only on crashes, build failures, or `>10%` drops in steady-state throughput (`pp512` / `tg128`). Steady-state throughput jumps (`>+10%`) stay **GREEN** and are highlighted on the dashboard with attributed commits (`perf_improvement`). TTFT spikes (`>25%` and `>30 ms`) and relative ΔPPL drift (`>0.5%` vs CUDA) are logged as non-red warnings.
 
+## Harness Changelog
+
+- **2026-12-25 (`5090ef288`):** Added `moe-7b-q8` (`OLMoE-1B-7B Q8_0`) to complete the 2×2 `{dense, moe} × {Q4_K_M, Q8_0}` matrix and separate `Q4_K` MoE dequant from ROCm's ~260–280 tok/s MoE dispatch ceiling (hence `moe-7b-q8` trends start at run #4). Also added `ggml/src/ggml-cuda` to suspect-commit filtering, Alpha `hwmon` thermal-throttle sampling, green `>+10%` `perf_improvement` callouts, explicit CMake build-flag provenance, and SVG hover tooltips.
+- **2026-12-24 (`0e0a8c2e4`):** Added an unmeasured `-n 1` completion warmup before timed TTFT (eliminating cold shader/page-cache spikes) and made `ttft_ms` alerting warning-only.
+- **2026-12-22 (`471dec17a`):** Initial 3-model baseline (`dense-7b-q4`, `dense-7b-q8`, `moe-7b-q4`) across `bravo-cuda`, `alpha-vulkan`, and `alpha-rocm`.
+
 ## Usage & Hosting
 
 ```bash
