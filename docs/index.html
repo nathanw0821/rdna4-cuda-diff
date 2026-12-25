@@ -96,37 +96,37 @@
       </div>
       <div class="badge-wrap">
         <span class="badge green">GREEN</span>
-        <div class="sub" style="margin-top:6px;">Updated UTC: <code>2026-12-25T10:34:02Z</code></div>
+        <div class="sub" style="margin-top:6px;">Updated UTC: <code>2026-12-25T11:17:02Z</code></div>
       </div>
     </header>
-    <div class="card"><div class="card-head"><h2>Latest Diff — <code>5090ef288</code></h2><div class="filters"><button class="filter-btn active" data-filter="all">All models</button><button class="filter-btn" data-filter="dense-7b-q4">dense-7b-q4</button><button class="filter-btn" data-filter="dense-7b-q8">dense-7b-q8</button><button class="filter-btn" data-filter="moe-7b-q4">moe-7b-q4</button></div></div><div class="table-wrap"><table id="latest-table"><thead><tr><th>Model</th><th>Lane</th><th>Status</th><th>PP tok/s</th><th>vs CUDA</th><th>TG tok/s</th><th>vs CUDA</th><th>TTFT ms</th><th>Peak VRAM MiB</th><th>Drift vs CUDA</th></tr></thead><tbody><tr data-model="dense-7b-q4"><td><code>dense-7b-q4</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">4766.6 <span class="muted">±9.4</span></td><td class="num muted">—</td><td class="num">114.5 <span class="muted">±0.6</span></td><td class="num muted">—</td><td class="num">27.7</td><td class="num">5709</td><td>golden</td></tr><tr data-model="dense-7b-q4"><td><code>dense-7b-q4</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">3979.6 <span class="muted">±15.2</span></td><td class="num muted">0.83x</td><td class="num">115.5 <span class="muted">±0.3</span></td><td class="num muted">1.01x</td><td class="num">59.2</td><td class="num">5581</td><td title="87/104 positional diffs after token 18">ΔPPL 0.0759 · div@tok 18</td></tr><tr data-model="dense-7b-q4"><td><code>dense-7b-q4</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">3740.4 <span class="muted">±72.5</span></td><td class="num muted">0.78x</td><td class="num">107.2 <span class="muted">±0.1</span></td><td class="num muted">0.94x</td><td class="num">41.8</td><td class="num">5883</td><td title="87/104 positional diffs after token 18">ΔPPL 0.0209 · div@tok 18</td></tr><tr data-model="dense-7b-q8"><td><code>dense-7b-q8</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">5091.7 <span class="muted">±45.7</span></td><td class="num muted">—</td><td class="num">87.0 <span class="muted">±0.4</span></td><td class="num muted">—</td><td class="num">26.0</td><td class="num">8705</td><td>golden</td></tr><tr data-model="dense-7b-q8"><td><code>dense-7b-q8</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">4118.8 <span class="muted">±18.3</span></td><td class="num muted">0.81x</td><td class="num">76.8 <span class="muted">±0.1</span></td><td class="num muted">0.88x</td><td class="num">44.2</td><td class="num">8576</td><td title="88/107 positional diffs after token 18">ΔPPL 0.0142 · div@tok 18</td></tr><tr data-model="dense-7b-q8"><td><code>dense-7b-q8</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">4922.2 <span class="muted">±179.6</span></td><td class="num muted">0.97x</td><td class="num">68.8 <span class="muted">±0.0</span></td><td class="num muted">0.79x</td><td class="num">32.0</td><td class="num">8886</td><td title="88/107 positional diffs after token 18">ΔPPL 0.0226 · div@tok 18</td></tr><tr data-model="moe-7b-q4"><td><code>moe-7b-q4</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">15620.0 <span class="muted">±411.6</span></td><td class="num muted">—</td><td class="num">582.9 <span class="muted">±5.2</span></td><td class="num muted">—</td><td class="num">64.0</td><td class="num">5601</td><td>golden</td></tr><tr data-model="moe-7b-q4"><td><code>moe-7b-q4</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">12337.0 <span class="muted">±148.6</span></td><td class="num muted">0.79x</td><td class="num">544.0 <span class="muted">±0.4</span></td><td class="num muted">0.93x</td><td class="num">67.0</td><td class="num">5452</td><td>exact (ΔPPL 0.0780)</td></tr><tr data-model="moe-7b-q4"><td><code>moe-7b-q4</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">11764.9 <span class="muted">±644.5</span></td><td class="num muted">0.75x</td><td class="num">280.2 <span class="muted">±0.1</span></td><td class="num muted">0.48x</td><td class="num">46.7</td><td class="num">5778</td><td title="103/108 positional diffs after token 5">ΔPPL 0.0780 · div@tok 5</td></tr></tbody></table></div></div>
-    <div class="card"><div class="card-head"><h2>Environment &amp; Pinned Model SHA-256s</h2><span class="sub">Snapshot for <code>5090ef288</code></span></div><div class="table-wrap" style="margin-bottom:14px;"><table><thead><tr><th>Component</th><th>Alpha (RX 9070 XT 16GB / gfx1201)</th><th>Bravo (RTX 3080 12GB Baseline)</th></tr></thead><tbody><tr><td>Kernel</td><td><code>7.4.0-4-cachyos</code></td><td><code>7.4.0-2-cachyos</code></td></tr><tr><td>linux-firmware</td><td><code>1:20261124-1</code></td><td><code>1:20261124-1</code></td></tr><tr><td>Compute Stack</td><td>ROCm <code>10.2-3</code> · Mesa <code>3:26.3.3-1</code></td><td>CUDA <code>13.5.1-1</code> · Driver <code>620.85.02</code></td></tr><tr><td>Build Flags</td><td>ROCm: <code>-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201</code> · Vulkan: <code>-DGGML_VULKAN=ON</code></td><td>CUDA: <code>-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86</code></td></tr><tr><td>Clock / Power State</td><td><code>manual / COMPUTE (ceiling 2400 MHz, mclk 1258 MHz, pinned=true)</code></td><td>locked 1755 MHz · 240 W cap</td></tr></tbody></table></div><div class="table-wrap"><table><thead><tr><th>Model ID</th><th>Filename</th><th>Quant</th><th>SHA-256</th></tr></thead><tbody><tr><td><code>dense-7b-q4</code></td><td><code>Qwen2.5-7B-Instruct-Q4_K_M.gguf</code></td><td><code>Q4_K_M</code></td><td><code>65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423</code></td></tr><tr><td><code>dense-7b-q8</code></td><td><code>Qwen2.5-7B-Instruct-Q8_0.gguf</code></td><td><code>Q8_0</code></td><td><code>9c6a6e61664446321d9c0dd7ee28a0d03914277609e21bc0e1fce4abe780ce1b</code></td></tr><tr><td><code>moe-7b-q4</code></td><td><code>OLMoE-1B-7B-0924-Instruct-Q4_K_M.gguf</code></td><td><code>Q4_K_M</code></td><td><code>3bd9ec48045f526508956ef663c5c11dbb3ef791a06f4e10a6be88379c40e1fe</code></td></tr></tbody></table></div></div>
+    <div class="card"><div class="card-head"><h2>Latest Diff — <code>5090ef288</code></h2><div class="filters"><button class="filter-btn active" data-filter="all">All models</button><button class="filter-btn" data-filter="dense-7b-q4">dense-7b-q4</button><button class="filter-btn" data-filter="dense-7b-q8">dense-7b-q8</button><button class="filter-btn" data-filter="moe-7b-q4">moe-7b-q4</button><button class="filter-btn" data-filter="moe-7b-q8">moe-7b-q8</button></div></div><div class="table-wrap"><table id="latest-table"><thead><tr><th>Model</th><th>Lane</th><th>Status</th><th>PP tok/s</th><th>vs CUDA</th><th>TG tok/s</th><th>vs CUDA</th><th>TTFT ms</th><th>Peak VRAM MiB</th><th>Drift vs CUDA</th></tr></thead><tbody><tr data-model="dense-7b-q4"><td><code>dense-7b-q4</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">4750.0 <span class="muted">±37.6</span></td><td class="num muted">—</td><td class="num">113.4 <span class="muted">±0.4</span></td><td class="num muted">—</td><td class="num">28.0</td><td class="num">5709</td><td>golden</td></tr><tr data-model="dense-7b-q4"><td><code>dense-7b-q4</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">3974.6 <span class="muted">±16.9</span></td><td class="num muted">0.84x</td><td class="num">115.5 <span class="muted">±0.3</span></td><td class="num muted">1.02x</td><td class="num">58.9</td><td class="num">5840</td><td title="87/104 positional diffs after token 18">ΔPPL 0.0759 · div@tok 18</td></tr><tr data-model="dense-7b-q4"><td><code>dense-7b-q4</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">3537.9 <span class="muted">±517.3</span></td><td class="num muted">0.74x</td><td class="num">107.3 <span class="muted">±0.0</span></td><td class="num muted">0.95x</td><td class="num">40.9</td><td class="num">6141</td><td title="87/104 positional diffs after token 18">ΔPPL 0.0209 · div@tok 18</td></tr><tr data-model="dense-7b-q8"><td><code>dense-7b-q8</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">5079.7 <span class="muted">±50.1</span></td><td class="num muted">—</td><td class="num">87.0 <span class="muted">±0.4</span></td><td class="num muted">—</td><td class="num">24.1</td><td class="num">8705</td><td>golden</td></tr><tr data-model="dense-7b-q8"><td><code>dense-7b-q8</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">4129.3 <span class="muted">±6.1</span></td><td class="num muted">0.81x</td><td class="num">76.8 <span class="muted">±0.1</span></td><td class="num muted">0.88x</td><td class="num">44.5</td><td class="num">8835</td><td title="88/107 positional diffs after token 18">ΔPPL 0.0142 · div@tok 18</td></tr><tr data-model="dense-7b-q8"><td><code>dense-7b-q8</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">4934.7 <span class="muted">±162.5</span></td><td class="num muted">0.97x</td><td class="num">68.9 <span class="muted">±0.0</span></td><td class="num muted">0.79x</td><td class="num">31.8</td><td class="num">9142</td><td title="88/107 positional diffs after token 18">ΔPPL 0.0226 · div@tok 18</td></tr><tr data-model="moe-7b-q4"><td><code>moe-7b-q4</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">15680.5 <span class="muted">±347.3</span></td><td class="num muted">—</td><td class="num">582.2 <span class="muted">±5.6</span></td><td class="num muted">—</td><td class="num">66.3</td><td class="num">5601</td><td>golden</td></tr><tr data-model="moe-7b-q4"><td><code>moe-7b-q4</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">12257.2 <span class="muted">±186.9</span></td><td class="num muted">0.78x</td><td class="num">545.0 <span class="muted">±0.2</span></td><td class="num muted">0.94x</td><td class="num">67.7</td><td class="num">5709</td><td>exact (ΔPPL 0.0780)</td></tr><tr data-model="moe-7b-q4"><td><code>moe-7b-q4</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">11772.4 <span class="muted">±635.1</span></td><td class="num muted">0.75x</td><td class="num">280.2 <span class="muted">±0.2</span></td><td class="num muted">0.48x</td><td class="num">47.5</td><td class="num">6035</td><td title="103/108 positional diffs after token 5">ΔPPL 0.0780 · div@tok 5</td></tr><tr data-model="moe-7b-q8"><td><code>moe-7b-q8</code></td><td><span class="dot" style="background:#76b900"></span>bravo-cuda</td><td><span class="pill ok">PASS</span></td><td class="num">15466.2 <span class="muted">±635.4</span></td><td class="num muted">—</td><td class="num">431.5 <span class="muted">±4.0</span></td><td class="num muted">—</td><td class="num">61.8</td><td class="num">8553</td><td>golden</td></tr><tr data-model="moe-7b-q8"><td><code>moe-7b-q8</code></td><td><span class="dot" style="background:#38bdf8"></span>alpha-vulkan</td><td><span class="pill ok">PASS</span></td><td class="num">14616.9 <span class="muted">±323.0</span></td><td class="num muted">0.95x</td><td class="num">383.2 <span class="muted">±0.3</span></td><td class="num muted">0.89x</td><td class="num">55.8</td><td class="num">8660</td><td>exact (ΔPPL 0.0748)</td></tr><tr data-model="moe-7b-q8"><td><code>moe-7b-q8</code></td><td><span class="dot" style="background:#f97316"></span>alpha-rocm</td><td><span class="pill ok">PASS</span></td><td class="num">12164.6 <span class="muted">±3595.2</span></td><td class="num muted">0.79x</td><td class="num">261.5 <span class="muted">±0.2</span></td><td class="num muted">0.61x</td><td class="num">40.5</td><td class="num">8981</td><td>exact (ΔPPL 0.0504)</td></tr></tbody></table></div></div>
+    <div class="card"><div class="card-head"><h2>Environment &amp; Pinned Model SHA-256s</h2><span class="sub">Snapshot for <code>5090ef288</code></span></div><div class="table-wrap" style="margin-bottom:14px;"><table><thead><tr><th>Component</th><th>Alpha (RX 9070 XT 16GB / gfx1201)</th><th>Bravo (RTX 3080 12GB Baseline)</th></tr></thead><tbody><tr><td>Kernel</td><td><code>7.4.0-4-cachyos</code></td><td><code>7.4.0-2-cachyos</code></td></tr><tr><td>linux-firmware</td><td><code>1:20261124-1</code></td><td><code>1:20261124-1</code></td></tr><tr><td>Compute Stack</td><td>ROCm <code>10.2-3</code> · Mesa <code>3:26.3.3-1</code></td><td>CUDA <code>13.5.1-1</code> · Driver <code>620.85.02</code></td></tr><tr><td>Build Flags</td><td>ROCm: <code>-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201</code> · Vulkan: <code>-DGGML_VULKAN=ON</code></td><td>CUDA: <code>-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86</code></td></tr><tr><td>Clock / Power State</td><td><code>manual / COMPUTE (ceiling 2400 MHz, mclk 1258 MHz, pinned=true)</code></td><td>locked 1755 MHz · 240 W cap</td></tr></tbody></table></div><div class="table-wrap"><table><thead><tr><th>Model ID</th><th>Filename</th><th>Quant</th><th>SHA-256</th></tr></thead><tbody><tr><td><code>dense-7b-q4</code></td><td><code>Qwen2.5-7B-Instruct-Q4_K_M.gguf</code></td><td><code>Q4_K_M</code></td><td><code>65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423</code></td></tr><tr><td><code>dense-7b-q8</code></td><td><code>Qwen2.5-7B-Instruct-Q8_0.gguf</code></td><td><code>Q8_0</code></td><td><code>9c6a6e61664446321d9c0dd7ee28a0d03914277609e21bc0e1fce4abe780ce1b</code></td></tr><tr><td><code>moe-7b-q4</code></td><td><code>OLMoE-1B-7B-0924-Instruct-Q4_K_M.gguf</code></td><td><code>Q4_K_M</code></td><td><code>3bd9ec48045f526508956ef663c5c11dbb3ef791a06f4e10a6be88379c40e1fe</code></td></tr><tr><td><code>moe-7b-q8</code></td><td><code>OLMoE-1B-7B-0924-Instruct-Q8_0.gguf</code></td><td><code>Q8_0</code></td><td><code>01b8d6d368bec0bb863bc33d0dc02a7dac5c52138e8ec7f3ce900caa17d30f3b</code></td></tr></tbody></table></div></div>
     <div class="card"><div class="card-head"><h2>Commit-over-Commit Trends</h2><div class="legend"><span><i class="dot" style="background:#76b900"></i>Bravo CUDA (RTX 3080)</span><span><i class="dot" style="background:#38bdf8"></i>Alpha Vulkan (RADV)</span><span><i class="dot" style="background:#f97316"></i>Alpha ROCm (HIP)</span></div></div><div class="chart-grid" data-chart-model="dense-7b-q4"><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="dense-7b-q4 — Prompt Processing (tok/s)">
 <rect width="620" height="200" fill="#0f172a" rx="6"/>
 <text x="54" y="18" fill="#e2e8f0" font-size="12" font-weight="600">dense-7b-q4 — Prompt Processing (tok/s)</text>
 <line x1="54" y1="170.0" x2="602" y2="170.0" stroke="#1e293b" stroke-width="1"/>
-<text x="46" y="174.0" fill="#94a3b8" font-size="10" text-anchor="end">3297</text>
+<text x="46" y="174.0" fill="#94a3b8" font-size="10" text-anchor="end">3184</text>
 <line x1="54" y1="122.7" x2="602" y2="122.7" stroke="#1e293b" stroke-width="1"/>
-<text x="46" y="126.7" fill="#94a3b8" font-size="10" text-anchor="end">3929</text>
+<text x="46" y="126.7" fill="#94a3b8" font-size="10" text-anchor="end">3854</text>
 <line x1="54" y1="75.3" x2="602" y2="75.3" stroke="#1e293b" stroke-width="1"/>
-<text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">4561</text>
+<text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">4523</text>
 <line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
 <text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">5193</text>
-<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,56.8 236.7,60.1 419.3,63.1 602.0,59.9"/>
-<circle cx="54.0" cy="56.8" r="3.6" fill="#76b900"><title>bravo-cuda · 471dec17a (2026-12-22): 4808.1 tok/s</title></circle>
-<circle cx="236.7" cy="60.1" r="3.6" fill="#76b900"><title>bravo-cuda · 6876fbd06 (2026-12-23): 4764.3 tok/s</title></circle>
-<circle cx="419.3" cy="63.1" r="3.6" fill="#76b900"><title>bravo-cuda · 0e0a8c2e4 (2026-12-24): 4724.3 tok/s</title></circle>
-<circle cx="602.0" cy="59.9" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 4766.6 tok/s</title></circle>
-<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,111.8 236.7,122.7 419.3,120.4 602.0,118.9"/>
-<circle cx="54.0" cy="111.8" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 471dec17a (2026-12-22): 4074.2 tok/s</title></circle>
-<circle cx="236.7" cy="122.7" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 6876fbd06 (2026-12-23): 3928.2 tok/s</title></circle>
-<circle cx="419.3" cy="120.4" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 0e0a8c2e4 (2026-12-24): 3959.4 tok/s</title></circle>
-<circle cx="602.0" cy="118.9" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 3979.6 tok/s</title></circle>
-<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,142.6 236.7,140.3 419.3,137.3 602.0,136.8"/>
-<circle cx="54.0" cy="142.6" r="3.6" fill="#f97316"><title>alpha-rocm · 471dec17a (2026-12-22): 3663.3 tok/s</title></circle>
-<circle cx="236.7" cy="140.3" r="3.6" fill="#f97316"><title>alpha-rocm · 6876fbd06 (2026-12-23): 3693.2 tok/s</title></circle>
-<circle cx="419.3" cy="137.3" r="3.6" fill="#f97316"><title>alpha-rocm · 0e0a8c2e4 (2026-12-24): 3733.6 tok/s</title></circle>
-<circle cx="602.0" cy="136.8" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 3740.4 tok/s</title></circle>
+<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,55.2 236.7,58.3 419.3,61.1 602.0,59.3"/>
+<circle cx="54.0" cy="55.2" r="3.6" fill="#76b900"><title>bravo-cuda · 471dec17a (2026-12-22): 4808.1 tok/s</title></circle>
+<circle cx="236.7" cy="58.3" r="3.6" fill="#76b900"><title>bravo-cuda · 6876fbd06 (2026-12-23): 4764.3 tok/s</title></circle>
+<circle cx="419.3" cy="61.1" r="3.6" fill="#76b900"><title>bravo-cuda · 0e0a8c2e4 (2026-12-24): 4724.3 tok/s</title></circle>
+<circle cx="602.0" cy="59.3" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 4750.0 tok/s</title></circle>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,107.1 236.7,117.4 419.3,115.2 602.0,114.1"/>
+<circle cx="54.0" cy="107.1" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 471dec17a (2026-12-22): 4074.2 tok/s</title></circle>
+<circle cx="236.7" cy="117.4" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 6876fbd06 (2026-12-23): 3928.2 tok/s</title></circle>
+<circle cx="419.3" cy="115.2" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 0e0a8c2e4 (2026-12-24): 3959.4 tok/s</title></circle>
+<circle cx="602.0" cy="114.1" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 3974.6 tok/s</title></circle>
+<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,136.1 236.7,134.0 419.3,131.2 602.0,145.0"/>
+<circle cx="54.0" cy="136.1" r="3.6" fill="#f97316"><title>alpha-rocm · 471dec17a (2026-12-22): 3663.3 tok/s</title></circle>
+<circle cx="236.7" cy="134.0" r="3.6" fill="#f97316"><title>alpha-rocm · 6876fbd06 (2026-12-23): 3693.2 tok/s</title></circle>
+<circle cx="419.3" cy="131.2" r="3.6" fill="#f97316"><title>alpha-rocm · 0e0a8c2e4 (2026-12-24): 3733.6 tok/s</title></circle>
+<circle cx="602.0" cy="145.0" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 3537.9 tok/s</title></circle>
 <text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
 <text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">5090ef288</text>
 </svg><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="dense-7b-q4 — Token Generation (tok/s)">
@@ -140,21 +140,21 @@
 <text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">118</text>
 <line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
 <text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">129</text>
-<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,81.5 236.7,93.2 419.3,89.5 602.0,89.4"/>
+<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,81.5 236.7,93.2 419.3,89.5 602.0,94.2"/>
 <circle cx="54.0" cy="81.5" r="3.6" fill="#76b900"><title>bravo-cuda · 471dec17a (2026-12-22): 116.4 tok/s</title></circle>
 <circle cx="236.7" cy="93.2" r="3.6" fill="#76b900"><title>bravo-cuda · 6876fbd06 (2026-12-23): 113.7 tok/s</title></circle>
 <circle cx="419.3" cy="89.5" r="3.6" fill="#76b900"><title>bravo-cuda · 0e0a8c2e4 (2026-12-24): 114.5 tok/s</title></circle>
-<circle cx="602.0" cy="89.4" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 114.5 tok/s</title></circle>
-<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,68.6 236.7,89.1 419.3,88.1 602.0,85.3"/>
+<circle cx="602.0" cy="94.2" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 113.4 tok/s</title></circle>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,68.6 236.7,89.1 419.3,88.1 602.0,85.5"/>
 <circle cx="54.0" cy="68.6" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 471dec17a (2026-12-22): 119.4 tok/s</title></circle>
 <circle cx="236.7" cy="89.1" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 6876fbd06 (2026-12-23): 114.6 tok/s</title></circle>
 <circle cx="419.3" cy="88.1" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 0e0a8c2e4 (2026-12-24): 114.8 tok/s</title></circle>
-<circle cx="602.0" cy="85.3" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 115.5 tok/s</title></circle>
-<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,124.9 236.7,121.1 419.3,120.9 602.0,120.5"/>
+<circle cx="602.0" cy="85.5" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 115.5 tok/s</title></circle>
+<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,124.9 236.7,121.1 419.3,120.9 602.0,120.2"/>
 <circle cx="54.0" cy="124.9" r="3.6" fill="#f97316"><title>alpha-rocm · 471dec17a (2026-12-22): 106.2 tok/s</title></circle>
 <circle cx="236.7" cy="121.1" r="3.6" fill="#f97316"><title>alpha-rocm · 6876fbd06 (2026-12-23): 107.1 tok/s</title></circle>
 <circle cx="419.3" cy="120.9" r="3.6" fill="#f97316"><title>alpha-rocm · 0e0a8c2e4 (2026-12-24): 107.1 tok/s</title></circle>
-<circle cx="602.0" cy="120.5" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 107.2 tok/s</title></circle>
+<circle cx="602.0" cy="120.2" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 107.3 tok/s</title></circle>
 <text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
 <text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">5090ef288</text>
 </svg></div><div class="chart-grid" data-chart-model="dense-7b-q8"><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="dense-7b-q8 — Prompt Processing (tok/s)">
@@ -168,21 +168,21 @@
 <text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">4903</text>
 <line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
 <text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">5519</text>
-<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,59.4 236.7,60.6 419.3,60.8 602.0,60.8"/>
+<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,59.4 236.7,60.6 419.3,60.8 602.0,61.7"/>
 <circle cx="54.0" cy="59.4" r="3.6" fill="#76b900"><title>bravo-cuda · 471dec17a (2026-12-22): 5109.9 tok/s</title></circle>
 <circle cx="236.7" cy="60.6" r="3.6" fill="#76b900"><title>bravo-cuda · 6876fbd06 (2026-12-23): 5094.1 tok/s</title></circle>
 <circle cx="419.3" cy="60.8" r="3.6" fill="#76b900"><title>bravo-cuda · 0e0a8c2e4 (2026-12-24): 5092.3 tok/s</title></circle>
-<circle cx="602.0" cy="60.8" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 5091.7 tok/s</title></circle>
-<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,126.3 236.7,138.7 419.3,134.7 602.0,135.6"/>
+<circle cx="602.0" cy="61.7" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 5079.7 tok/s</title></circle>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,126.3 236.7,138.7 419.3,134.7 602.0,134.8"/>
 <circle cx="54.0" cy="126.3" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 471dec17a (2026-12-22): 4239.2 tok/s</title></circle>
 <circle cx="236.7" cy="138.7" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 6876fbd06 (2026-12-23): 4078.4 tok/s</title></circle>
 <circle cx="419.3" cy="134.7" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 0e0a8c2e4 (2026-12-24): 4130.1 tok/s</title></circle>
-<circle cx="602.0" cy="135.6" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 4118.8 tok/s</title></circle>
-<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,81.2 236.7,80.0 419.3,73.1 602.0,73.8"/>
+<circle cx="602.0" cy="134.8" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 4129.3 tok/s</title></circle>
+<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,81.2 236.7,80.0 419.3,73.1 602.0,72.9"/>
 <circle cx="54.0" cy="81.2" r="3.6" fill="#f97316"><title>alpha-rocm · 471dec17a (2026-12-22): 4826.6 tok/s</title></circle>
 <circle cx="236.7" cy="80.0" r="3.6" fill="#f97316"><title>alpha-rocm · 6876fbd06 (2026-12-23): 4842.3 tok/s</title></circle>
 <circle cx="419.3" cy="73.1" r="3.6" fill="#f97316"><title>alpha-rocm · 0e0a8c2e4 (2026-12-24): 4931.8 tok/s</title></circle>
-<circle cx="602.0" cy="73.8" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 4922.2 tok/s</title></circle>
+<circle cx="602.0" cy="72.9" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 4934.7 tok/s</title></circle>
 <text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
 <text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">5090ef288</text>
 </svg><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="dense-7b-q8 — Token Generation (tok/s)">
@@ -196,21 +196,21 @@
 <text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">83</text>
 <line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
 <text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">94</text>
-<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,57.8 236.7,58.7 419.3,57.6 602.0,59.3"/>
+<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,57.8 236.7,58.7 419.3,57.6 602.0,59.6"/>
 <circle cx="54.0" cy="57.8" r="3.6" fill="#76b900"><title>bravo-cuda · 471dec17a (2026-12-22): 87.4 tok/s</title></circle>
 <circle cx="236.7" cy="58.7" r="3.6" fill="#76b900"><title>bravo-cuda · 6876fbd06 (2026-12-23): 87.2 tok/s</title></circle>
 <circle cx="419.3" cy="57.6" r="3.6" fill="#76b900"><title>bravo-cuda · 0e0a8c2e4 (2026-12-24): 87.4 tok/s</title></circle>
-<circle cx="602.0" cy="59.3" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 87.0 tok/s</title></circle>
-<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,106.2 236.7,102.9 419.3,102.9 602.0,102.6"/>
+<circle cx="602.0" cy="59.6" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 87.0 tok/s</title></circle>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,106.2 236.7,102.9 419.3,102.9 602.0,102.5"/>
 <circle cx="54.0" cy="106.2" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 471dec17a (2026-12-22): 75.9 tok/s</title></circle>
 <circle cx="236.7" cy="102.9" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 6876fbd06 (2026-12-23): 76.7 tok/s</title></circle>
 <circle cx="419.3" cy="102.9" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 0e0a8c2e4 (2026-12-24): 76.7 tok/s</title></circle>
-<circle cx="602.0" cy="102.6" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 76.8 tok/s</title></circle>
-<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,141.4 236.7,136.3 419.3,136.4 602.0,136.6"/>
+<circle cx="602.0" cy="102.5" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 76.8 tok/s</title></circle>
+<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,141.4 236.7,136.3 419.3,136.4 602.0,136.0"/>
 <circle cx="54.0" cy="141.4" r="3.6" fill="#f97316"><title>alpha-rocm · 471dec17a (2026-12-22): 67.6 tok/s</title></circle>
 <circle cx="236.7" cy="136.3" r="3.6" fill="#f97316"><title>alpha-rocm · 6876fbd06 (2026-12-23): 68.8 tok/s</title></circle>
 <circle cx="419.3" cy="136.4" r="3.6" fill="#f97316"><title>alpha-rocm · 0e0a8c2e4 (2026-12-24): 68.8 tok/s</title></circle>
-<circle cx="602.0" cy="136.6" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 68.8 tok/s</title></circle>
+<circle cx="602.0" cy="136.0" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 68.9 tok/s</title></circle>
 <text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
 <text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">5090ef288</text>
 </svg></div><div class="chart-grid" data-chart-model="moe-7b-q4"><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="moe-7b-q4 — Prompt Processing (tok/s)">
@@ -224,21 +224,21 @@
 <text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">14930</text>
 <line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
 <text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">17241</text>
-<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,54.2 236.7,58.7 419.3,62.6 602.0,61.2"/>
+<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,54.2 236.7,58.7 419.3,62.6 602.0,60.0"/>
 <circle cx="54.0" cy="54.2" r="3.6" fill="#76b900"><title>bravo-cuda · 471dec17a (2026-12-22): 15963.5 tok/s</title></circle>
 <circle cx="236.7" cy="58.7" r="3.6" fill="#76b900"><title>bravo-cuda · 6876fbd06 (2026-12-23): 15739.9 tok/s</title></circle>
 <circle cx="419.3" cy="62.6" r="3.6" fill="#76b900"><title>bravo-cuda · 0e0a8c2e4 (2026-12-24): 15549.4 tok/s</title></circle>
-<circle cx="602.0" cy="61.2" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 15620.0 tok/s</title></circle>
-<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,123.3 236.7,132.8 419.3,127.7 602.0,128.4"/>
+<circle cx="602.0" cy="60.0" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 15680.5 tok/s</title></circle>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,123.3 236.7,132.8 419.3,127.7 602.0,130.1"/>
 <circle cx="54.0" cy="123.3" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 471dec17a (2026-12-22): 12587.6 tok/s</title></circle>
 <circle cx="236.7" cy="132.8" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 6876fbd06 (2026-12-23): 12126.0 tok/s</title></circle>
 <circle cx="419.3" cy="127.7" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 0e0a8c2e4 (2026-12-24): 12374.0 tok/s</title></circle>
-<circle cx="602.0" cy="128.4" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 12337.0 tok/s</title></circle>
-<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,146.2 236.7,146.5 419.3,140.5 602.0,140.2"/>
+<circle cx="602.0" cy="130.1" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 12257.2 tok/s</title></circle>
+<polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,146.2 236.7,146.5 419.3,140.5 602.0,140.0"/>
 <circle cx="54.0" cy="146.2" r="3.6" fill="#f97316"><title>alpha-rocm · 471dec17a (2026-12-22): 11468.8 tok/s</title></circle>
 <circle cx="236.7" cy="146.5" r="3.6" fill="#f97316"><title>alpha-rocm · 6876fbd06 (2026-12-23): 11453.5 tok/s</title></circle>
 <circle cx="419.3" cy="140.5" r="3.6" fill="#f97316"><title>alpha-rocm · 0e0a8c2e4 (2026-12-24): 11750.1 tok/s</title></circle>
-<circle cx="602.0" cy="140.2" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 11764.9 tok/s</title></circle>
+<circle cx="602.0" cy="140.0" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 11772.4 tok/s</title></circle>
 <text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
 <text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">5090ef288</text>
 </svg><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="moe-7b-q4 — Token Generation (tok/s)">
@@ -252,21 +252,53 @@
 <text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">504</text>
 <line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
 <text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">631</text>
-<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,49.4 236.7,45.4 419.3,46.1 602.0,46.0"/>
+<polyline fill="none" stroke="#76b900" stroke-width="2" points="54.0,49.4 236.7,45.4 419.3,46.1 602.0,46.2"/>
 <circle cx="54.0" cy="49.4" r="3.6" fill="#76b900"><title>bravo-cuda · 471dec17a (2026-12-22): 573.6 tok/s</title></circle>
 <circle cx="236.7" cy="45.4" r="3.6" fill="#76b900"><title>bravo-cuda · 6876fbd06 (2026-12-23): 584.4 tok/s</title></circle>
 <circle cx="419.3" cy="46.1" r="3.6" fill="#76b900"><title>bravo-cuda · 0e0a8c2e4 (2026-12-24): 582.6 tok/s</title></circle>
-<circle cx="602.0" cy="46.0" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 582.9 tok/s</title></circle>
-<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,62.7 236.7,60.7 419.3,60.6 602.0,60.4"/>
+<circle cx="602.0" cy="46.2" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 582.2 tok/s</title></circle>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="54.0,62.7 236.7,60.7 419.3,60.6 602.0,60.0"/>
 <circle cx="54.0" cy="62.7" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 471dec17a (2026-12-22): 537.9 tok/s</title></circle>
 <circle cx="236.7" cy="60.7" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 6876fbd06 (2026-12-23): 543.2 tok/s</title></circle>
 <circle cx="419.3" cy="60.6" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 0e0a8c2e4 (2026-12-24): 543.6 tok/s</title></circle>
-<circle cx="602.0" cy="60.4" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 544.0 tok/s</title></circle>
+<circle cx="602.0" cy="60.0" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 545.0 tok/s</title></circle>
 <polyline fill="none" stroke="#f97316" stroke-width="2" points="54.0,159.7 236.7,158.7 419.3,158.7 602.0,158.6"/>
 <circle cx="54.0" cy="159.7" r="3.6" fill="#f97316"><title>alpha-rocm · 471dec17a (2026-12-22): 277.5 tok/s</title></circle>
 <circle cx="236.7" cy="158.7" r="3.6" fill="#f97316"><title>alpha-rocm · 6876fbd06 (2026-12-23): 280.0 tok/s</title></circle>
 <circle cx="419.3" cy="158.7" r="3.6" fill="#f97316"><title>alpha-rocm · 0e0a8c2e4 (2026-12-24): 279.9 tok/s</title></circle>
 <circle cx="602.0" cy="158.6" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 280.2 tok/s</title></circle>
+<text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
+<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">5090ef288</text>
+</svg></div><div class="chart-grid" data-chart-model="moe-7b-q8"><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="moe-7b-q8 — Prompt Processing (tok/s)">
+<rect width="620" height="200" fill="#0f172a" rx="6"/>
+<text x="54" y="18" fill="#e2e8f0" font-size="12" font-weight="600">moe-7b-q8 — Prompt Processing (tok/s)</text>
+<line x1="54" y1="170.0" x2="602" y2="170.0" stroke="#1e293b" stroke-width="1"/>
+<text x="46" y="174.0" fill="#94a3b8" font-size="10" text-anchor="end">10948</text>
+<line x1="54" y1="122.7" x2="602" y2="122.7" stroke="#1e293b" stroke-width="1"/>
+<text x="46" y="126.7" fill="#94a3b8" font-size="10" text-anchor="end">12867</text>
+<line x1="54" y1="75.3" x2="602" y2="75.3" stroke="#1e293b" stroke-width="1"/>
+<text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">14785</text>
+<line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
+<text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">16703</text>
+<circle cx="602.0" cy="58.5" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 15466.2 tok/s</title></circle>
+<circle cx="602.0" cy="79.5" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 14616.9 tok/s</title></circle>
+<circle cx="602.0" cy="140.0" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 12164.6 tok/s</title></circle>
+<text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
+<text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">5090ef288</text>
+</svg><svg viewBox="0 0 620 200" class="chart" role="img" aria-label="moe-7b-q8 — Token Generation (tok/s)">
+<rect width="620" height="200" fill="#0f172a" rx="6"/>
+<text x="54" y="18" fill="#e2e8f0" font-size="12" font-weight="600">moe-7b-q8 — Token Generation (tok/s)</text>
+<line x1="54" y1="170.0" x2="602" y2="170.0" stroke="#1e293b" stroke-width="1"/>
+<text x="46" y="174.0" fill="#94a3b8" font-size="10" text-anchor="end">235</text>
+<line x1="54" y1="122.7" x2="602" y2="122.7" stroke="#1e293b" stroke-width="1"/>
+<text x="46" y="126.7" fill="#94a3b8" font-size="10" text-anchor="end">312</text>
+<line x1="54" y1="75.3" x2="602" y2="75.3" stroke="#1e293b" stroke-width="1"/>
+<text x="46" y="79.3" fill="#94a3b8" font-size="10" text-anchor="end">389</text>
+<line x1="54" y1="28.0" x2="602" y2="28.0" stroke="#1e293b" stroke-width="1"/>
+<text x="46" y="32.0" fill="#94a3b8" font-size="10" text-anchor="end">466</text>
+<circle cx="602.0" cy="49.3" r="3.6" fill="#76b900"><title>bravo-cuda · 5090ef288 (2026-12-25): 431.5 tok/s</title></circle>
+<circle cx="602.0" cy="79.0" r="3.6" fill="#38bdf8"><title>alpha-vulkan · 5090ef288 (2026-12-25): 383.2 tok/s</title></circle>
+<circle cx="602.0" cy="153.9" r="3.6" fill="#f97316"><title>alpha-rocm · 5090ef288 (2026-12-25): 261.5 tok/s</title></circle>
 <text x="54" y="190" fill="#94a3b8" font-size="10">471dec17a</text>
 <text x="602" y="190" fill="#94a3b8" font-size="10" text-anchor="end">5090ef288</text>
 </svg></div></div>
@@ -275,7 +307,7 @@
       <div class="table-wrap">
         <table>
           <thead><tr><th>llama.cpp SHA</th><th>Timestamp (UTC)</th><th>Status</th><th>Kernel</th><th>ROCm / Mesa</th><th>CUDA / Driver</th><th>amdgpu DPM</th><th>Regressions</th><th>Drift</th></tr></thead>
-          <tbody><tr id="run-5090ef288"><td><a href="#run-5090ef288" title="Row permalink"><code>5090ef288</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/5090ef2882aa8c665218b633b840ef48afd186c0" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-25T10:34:02Z</td><td><span class="pill green">GREEN</span></td><td><code>7.4.0-4-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">0</td><td class="num" title="No drift notes exceeding warn threshold">0</td></tr><tr id="run-0e0a8c2e4"><td><a href="#run-0e0a8c2e4" title="Row permalink"><code>0e0a8c2e4</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/0e0a8c2e4f414ba22a5ce609c2d89dd62c0e7976" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-24T10:50:41Z</td><td><span class="pill green">GREEN</span></td><td><code>7.4.0-1-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">0</td><td class="num" title="No drift notes exceeding warn threshold">0</td></tr><tr id="run-6876fbd06"><td><a href="#run-6876fbd06" title="Row permalink"><code>6876fbd06</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/6876fbd06e8f831889a185ab3b1d3ec10e4a3043" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-23T10:15:59Z</td><td><span class="pill green">GREEN</span></td><td><code>7.4.0-1-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">0</td><td class="num" title="alpha-vulkan/dense-7b-q4 ΔPPL=0.0759; alpha-vulkan/moe-7b-q4 ΔPPL=0.078; alpha-rocm/moe-7b-q4 ΔPPL=0.078">3</td></tr><tr id="run-471dec17a"><td><a href="#run-471dec17a" title="Row permalink"><code>471dec17a</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/471dec17aa82b05bf1e5d553cf85e8d2ff6bcab5" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-22T15:32:26Z</td><td><span class="pill green">GREEN</span></td><td><code>7.4.0-1-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">0</td><td class="num" title="alpha-vulkan/dense-7b-q4 ΔPPL=0.0759; alpha-vulkan/moe-7b-q4 ΔPPL=0.078; alpha-rocm/moe-7b-q4 ΔPPL=0.078">3</td></tr></tbody>
+          <tbody><tr id="run-5090ef288"><td><a href="#run-5090ef288" title="Row permalink"><code>5090ef288</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/5090ef2882aa8c665218b633b840ef48afd186c0" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-25T11:17:02Z</td><td><span class="pill green">GREEN</span></td><td><code>7.4.0-4-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">0</td><td class="num" title="No drift notes exceeding warn threshold">0</td></tr><tr id="run-0e0a8c2e4"><td><a href="#run-0e0a8c2e4" title="Row permalink"><code>0e0a8c2e4</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/0e0a8c2e4f414ba22a5ce609c2d89dd62c0e7976" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-24T10:50:41Z</td><td><span class="pill green">GREEN</span></td><td><code>7.4.0-1-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">0</td><td class="num" title="No drift notes exceeding warn threshold">0</td></tr><tr id="run-6876fbd06"><td><a href="#run-6876fbd06" title="Row permalink"><code>6876fbd06</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/6876fbd06e8f831889a185ab3b1d3ec10e4a3043" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-23T10:15:59Z</td><td><span class="pill green">GREEN</span></td><td><code>7.4.0-1-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">0</td><td class="num" title="alpha-vulkan/dense-7b-q4 ΔPPL=0.0759; alpha-vulkan/moe-7b-q4 ΔPPL=0.078; alpha-rocm/moe-7b-q4 ΔPPL=0.078">3</td></tr><tr id="run-471dec17a"><td><a href="#run-471dec17a" title="Row permalink"><code>471dec17a</code></a> <a href="https://github.com/ggml-org/llama.cpp/commit/471dec17aa82b05bf1e5d553cf85e8d2ff6bcab5" class="muted" title="View upstream llama.cpp commit">↗</a></td><td>2026-12-22T15:32:26Z</td><td><span class="pill green">GREEN</span></td><td><code>7.4.0-1-cachyos</code></td><td><code>10.2-3</code> / <code>3:26.3.3-1</code></td><td><code>13.5.1-1</code> / <code>620.85.02</code></td><td><code>manual</code> (pinned=true)</td><td class="num">0</td><td class="num" title="alpha-vulkan/dense-7b-q4 ΔPPL=0.0759; alpha-vulkan/moe-7b-q4 ΔPPL=0.078; alpha-rocm/moe-7b-q4 ΔPPL=0.078">3</td></tr></tbody>
         </table>
       </div>
     </div>

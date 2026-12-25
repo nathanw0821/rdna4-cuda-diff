@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "description": "Three orthogonal pinned GGUF models sized to meaningfully fill Bravo's 12 GB RTX 3080 VRAM (dense Q4_K_M, same dense model in Q8_0 for quant/dequant isolation, and a small MoE).",
+  "description": "Four orthogonal pinned GGUF models (2x2 dense/MoE x Q4_K_M/Q8_0) sized to meaningfully fill Bravo's 12 GB RTX 3080 VRAM.",
   "models": [
     {
       "id": "dense-7b-q4",
@@ -41,6 +41,19 @@
       "sha256": "3bd9ec48045f526508956ef663c5c11dbb3ef791a06f4e10a6be88379c40e1fe",
       "local_override_env": "MOE_LOCAL_GGUF",
       "notes": "Sparse Mixture-of-Experts workload isolating routed-expert matmul and gather/scatter paths. Set MOE_LOCAL_GGUF to substitute a local equivalent."
+    },
+    {
+      "id": "moe-7b-q8",
+      "family": "OLMoE-1B-7B-0924-Instruct",
+      "role": "moe_q8",
+      "quant": "Q8_0",
+      "filename": "OLMoE-1B-7B-0924-Instruct-Q8_0.gguf",
+      "hf_repo": "bartowski/OLMoE-1B-7B-0924-Instruct-GGUF",
+      "download_url": "https://huggingface.co/bartowski/OLMoE-1B-7B-0924-Instruct-GGUF/resolve/main/OLMoE-1B-7B-0924-Instruct-Q8_0.gguf",
+      "approx_size_gb": 7.36,
+      "ctx_size": 4096,
+      "sha256": "01b8d6d368bec0bb863bc33d0dc02a7dac5c52138e8ec7f3ce900caa17d30f3b",
+      "notes": "Same sparse MoE architecture in Q8_0 (~8.6 GB VRAM) to separate Q4_K MoE dequant overhead from MoE routing/launch overhead."
     }
   ]
 }

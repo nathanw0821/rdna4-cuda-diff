@@ -7,19 +7,22 @@ Automated, CLI-only daily differential benchmark tracking **`ggml-org/llama.cpp`
 ## Latest Summary
 
 <!-- BENCHMARK_TABLE_START -->
-**Latest run:** `5090ef288` · Status: **GREEN** · UTC: `2026-12-25T10:34:02Z` · `amdgpu` level: `manual` (`pinned=True`)
+**Latest run:** `5090ef288` · Status: **GREEN** · UTC: `2026-12-25T11:17:02Z` · `amdgpu` level: `manual` (`pinned=True`)
 
 | Model | Lane | Status | PP tok/s | TG tok/s | TTFT (ms) | Peak VRAM (MiB) | PPL Δ vs CUDA |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `dense-7b-q4` | `bravo-cuda` | `pass` | 4766.6 ±9.4 | 114.5 ±0.6 | 27.7 | 5709 | baseline |
-| `dense-7b-q4` | `alpha-vulkan` | `pass` | 3979.6 ±15.2 | 115.5 ±0.3 | 59.2 | 5581 | 0.0759 |
-| `dense-7b-q4` | `alpha-rocm` | `pass` | 3740.4 ±72.5 | 107.2 ±0.1 | 41.8 | 5883 | 0.0209 |
-| `dense-7b-q8` | `bravo-cuda` | `pass` | 5091.7 ±45.7 | 87.0 ±0.4 | 26.0 | 8705 | baseline |
-| `dense-7b-q8` | `alpha-vulkan` | `pass` | 4118.8 ±18.3 | 76.8 ±0.1 | 44.2 | 8576 | 0.0142 |
-| `dense-7b-q8` | `alpha-rocm` | `pass` | 4922.2 ±179.6 | 68.8 ±0.0 | 32.0 | 8886 | 0.0226 |
-| `moe-7b-q4` | `bravo-cuda` | `pass` | 15620.0 ±411.6 | 582.9 ±5.2 | 64.0 | 5601 | baseline |
-| `moe-7b-q4` | `alpha-vulkan` | `pass` | 12337.0 ±148.6 | 544.0 ±0.4 | 67.0 | 5452 | 0.0780 |
-| `moe-7b-q4` | `alpha-rocm` | `pass` | 11764.9 ±644.5 | 280.2 ±0.1 | 46.7 | 5778 | 0.0780 |
+| `dense-7b-q4` | `bravo-cuda` | `pass` | 4750.0 ±37.6 | 113.4 ±0.4 | 28.0 | 5709 | baseline |
+| `dense-7b-q4` | `alpha-vulkan` | `pass` | 3974.6 ±16.9 | 115.5 ±0.3 | 58.9 | 5840 | 0.0759 |
+| `dense-7b-q4` | `alpha-rocm` | `pass` | 3537.9 ±517.3 | 107.3 ±0.0 | 40.9 | 6141 | 0.0209 |
+| `dense-7b-q8` | `bravo-cuda` | `pass` | 5079.7 ±50.1 | 87.0 ±0.4 | 24.1 | 8705 | baseline |
+| `dense-7b-q8` | `alpha-vulkan` | `pass` | 4129.3 ±6.1 | 76.8 ±0.1 | 44.5 | 8835 | 0.0142 |
+| `dense-7b-q8` | `alpha-rocm` | `pass` | 4934.7 ±162.5 | 68.9 ±0.0 | 31.8 | 9142 | 0.0226 |
+| `moe-7b-q4` | `bravo-cuda` | `pass` | 15680.5 ±347.3 | 582.2 ±5.6 | 66.3 | 5601 | baseline |
+| `moe-7b-q4` | `alpha-vulkan` | `pass` | 12257.2 ±186.9 | 545.0 ±0.2 | 67.7 | 5709 | 0.0780 |
+| `moe-7b-q4` | `alpha-rocm` | `pass` | 11772.4 ±635.1 | 280.2 ±0.2 | 47.5 | 6035 | 0.0780 |
+| `moe-7b-q8` | `bravo-cuda` | `pass` | 15466.2 ±635.4 | 431.5 ±4.0 | 61.8 | 8553 | baseline |
+| `moe-7b-q8` | `alpha-vulkan` | `pass` | 14616.9 ±323.0 | 383.2 ±0.3 | 55.8 | 8660 | 0.0748 |
+| `moe-7b-q8` | `alpha-rocm` | `pass` | 12164.6 ±3595.2 | 261.5 ±0.2 | 40.5 | 8981 | 0.0504 |
 <!-- BENCHMARK_TABLE_END -->
 
 ## Hardware Matrix
@@ -38,6 +41,7 @@ Fixed permanently across runs to isolate dense bandwidth, quant/dequant kernels,
 | `dense-7b-q4` | `Qwen2.5-7B-Instruct-Q4_K_M.gguf` | `Q4_K_M` | `65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423` | Dense 7B baseline |
 | `dense-7b-q8` | `Qwen2.5-7B-Instruct-Q8_0.gguf` | `Q8_0` | `9c6a6e61664446321d9c0dd7ee28a0d03914277609e21bc0e1fce4abe780ce1b` | Quant/dequant isolation (~9 GB VRAM) |
 | `moe-7b-q4` | `OLMoE-1B-7B-0924-Instruct-Q4_K_M.gguf` | `Q4_K_M` | `3bd9ec48045f526508956ef663c5c11dbb3ef791a06f4e10a6be88379c40e1fe` | Sparse MoE routing/gather |
+| `moe-7b-q8` | `OLMoE-1B-7B-0924-Instruct-Q8_0.gguf` | `Q8_0` | `01b8d6d368bec0bb863bc33d0dc02a7dac5c52138e8ec7f3ce900caa17d30f3b` | Sparse MoE Q8_0 quant/dispatch isolation (~8.6 GB VRAM) |
 
 ## Methodology
 
