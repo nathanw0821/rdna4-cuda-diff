@@ -7,22 +7,22 @@ Automated, CLI-only daily differential benchmark tracking **`ggml-org/llama.cpp`
 ## Latest Summary
 
 <!-- BENCHMARK_TABLE_START -->
-**Latest run:** `5090ef288` · Status: **GREEN** · UTC: `2026-12-25T11:17:02Z` · `amdgpu` level: `manual` (`pinned=True`)
+**Latest run:** `5090ef288` · Status: **GREEN** · UTC: `2026-12-25T14:28:31Z` · `amdgpu` level: `manual` (`pinned=True`) · `pp2048/tg128` · `wikitext-2`
 
-| Model | Lane | Status | PP tok/s | TG tok/s | TTFT (ms) | Peak VRAM (MiB) | PPL Δ vs CUDA |
+| Model | Lane | Status | PP tok/s | TG tok/s | TTFT (ms) | Peak VRAM (MiB) | Mean KLD (Top-1) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `dense-7b-q4` | `bravo-cuda` | `pass` | 4750.0 ±37.6 | 113.4 ±0.4 | 28.0 | 5709 | baseline |
-| `dense-7b-q4` | `alpha-vulkan` | `pass` | 3974.6 ±16.9 | 115.5 ±0.3 | 58.9 | 5840 | 0.0759 |
-| `dense-7b-q4` | `alpha-rocm` | `pass` | 3537.9 ±517.3 | 107.3 ±0.0 | 40.9 | 6141 | 0.0209 |
-| `dense-7b-q8` | `bravo-cuda` | `pass` | 5079.7 ±50.1 | 87.0 ±0.4 | 24.1 | 8705 | baseline |
-| `dense-7b-q8` | `alpha-vulkan` | `pass` | 4129.3 ±6.1 | 76.8 ±0.1 | 44.5 | 8835 | 0.0142 |
-| `dense-7b-q8` | `alpha-rocm` | `pass` | 4934.7 ±162.5 | 68.9 ±0.0 | 31.8 | 9142 | 0.0226 |
-| `moe-7b-q4` | `bravo-cuda` | `pass` | 15680.5 ±347.3 | 582.2 ±5.6 | 66.3 | 5601 | baseline |
-| `moe-7b-q4` | `alpha-vulkan` | `pass` | 12257.2 ±186.9 | 545.0 ±0.2 | 67.7 | 5709 | 0.0780 |
-| `moe-7b-q4` | `alpha-rocm` | `pass` | 11772.4 ±635.1 | 280.2 ±0.2 | 47.5 | 6035 | 0.0780 |
-| `moe-7b-q8` | `bravo-cuda` | `pass` | 15466.2 ±635.4 | 431.5 ±4.0 | 61.8 | 8553 | baseline |
-| `moe-7b-q8` | `alpha-vulkan` | `pass` | 14616.9 ±323.0 | 383.2 ±0.3 | 55.8 | 8660 | 0.0748 |
-| `moe-7b-q8` | `alpha-rocm` | `pass` | 12164.6 ±3595.2 | 261.5 ±0.2 | 40.5 | 8981 | 0.0504 |
+| `dense-7b-q4` | `bravo-cuda` | `pass` | 4593.8 ±41.8 | 115.0 ±0.3 | 29.1 | 5728 | baseline |
+| `dense-7b-q4` | `alpha-vulkan` | `pass` | 3965.3 ±12.4 | 115.5 ±0.3 | 58.9 | 5747 | 0.0012 (98.7%) |
+| `dense-7b-q4` | `alpha-rocm` | `pass` | 3630.1 ±92.6 | 106.7 ±0.0 | 41.8 | 6051 | 0.0010 (98.6%) |
+| `dense-7b-q8` | `bravo-cuda` | `pass` | 4875.6 ±124.0 | 87.7 ±0.4 | 24.4 | 8724 | baseline |
+| `dense-7b-q8` | `alpha-vulkan` | `pass` | 4129.8 ±9.5 | 76.4 ±0.1 | 45.0 | 8742 | 0.0011 (98.2%) |
+| `dense-7b-q8` | `alpha-rocm` | `pass` | 4839.1 ±33.6 | 68.3 ±0.5 | 31.9 | 9051 | 0.0012 (98.4%) |
+| `moe-7b-q4` | `bravo-cuda` | `pass` | 14797.4 ±88.6 | 578.6 ±3.7 | 66.6 | 5370 | baseline |
+| `moe-7b-q4` | `alpha-vulkan` | `pass` | 12223.5 ±70.1 | 543.4 ±0.4 | 66.7 | 5617 | 0.0030 (97.6%) |
+| `moe-7b-q4` | `alpha-rocm` | `pass` | 10717.2 ±93.9 | 280.4 ±0.3 | 47.4 | 5944 | 0.0030 (97.6%) |
+| `moe-7b-q8` | `bravo-cuda` | `pass` | 14719.1 ±144.2 | 431.7 ±2.1 | 62.5 | 8526 | baseline |
+| `moe-7b-q8` | `alpha-vulkan` | `pass` | 14377.9 ±13.0 | 382.9 ±0.2 | 55.9 | 8569 | 0.0032 (96.9%) |
+| `moe-7b-q8` | `alpha-rocm` | `pass` | 11036.9 ±2404.2 | 261.4 ±0.3 | 40.2 | 8889 | 0.0031 (97.8%) |
 <!-- BENCHMARK_TABLE_END -->
 
 ## Hardware Matrix
@@ -63,7 +63,7 @@ Fixed permanently across runs to isolate dense bandwidth, quant/dequant kernels,
 
 ## Harness Changelog
 
-- **2026-12-25 (post-`5090ef288` harness upgrade):** Adopted maintainer-grade methodology: bumped default `BENCH_PP` from `512` to `2048` (with automatic `pp_tok_s` baseline-skip guard across shape changes), added official `ggml-org` WikiText-2 + `llama-perplexity --kl-divergence` against Bravo CUDA logits, enabled `test-backend-ops` (`-DLLAMA_BUILD_TESTS=ON`, core op filter, `--skip-backend-ops` opt-out), added dynamic `vulkaninfo`/`rocminfo` discrete GPU index resolution, fixed pinned pre-load `sclk_active_mhz` readout, added Bravo `sw_power_cap` sampling, trimmed unused prompts from `config/prompts.json`, relabeled word-level diffs as `div@word`, and enriched `reports/issue_<sha>.md` with CMake flags, HF URLs, failing op cases, and `<details>` stderr/build logs.
+- **2026-12-25 (`5090ef288` baseline refresh):** Adopted maintainer-grade methodology: bumped default `BENCH_PP` from `512` to `2048` (with automatic `pp_tok_s` baseline-skip guard across shape changes), added official `ggml-org` WikiText-2 + `llama-perplexity --kl-divergence` against Bravo CUDA logits, enabled `test-backend-ops` (`-DLLAMA_BUILD_TESTS=ON`, core op filter, `--skip-backend-ops` opt-out; 7-column quoted CSV parsed cleanly with differential `op_fail` detection), added dynamic `vulkaninfo`/`rocminfo` discrete GPU index resolution, fixed pinned pre-load `sclk_active_mhz` readout, added Bravo `sw_power_cap` sampling, trimmed unused prompts from `config/prompts.json`, relabeled word-level diffs as `div@word`, and enriched `reports/issue_<sha>.md` with CMake flags, HF URLs, failing op cases, and `<details>` stderr/build logs. Baseline `backend-ops`: `bravo-cuda` `11806/11806` PASS, `alpha-vulkan` `13276/13276` PASS, `alpha-rocm` `11529/11530` (1 known `MUL_MAT(n=2105344)` precision failure tracked as warning).
 - **2026-12-25 (`5090ef288`):** Added `moe-7b-q8` (`OLMoE-1B-7B Q8_0`) to complete the 2×2 `{dense, moe} × {Q4_K_M, Q8_0}` matrix and separate `Q4_K` MoE dequant from ROCm's ~260–280 tok/s MoE dispatch ceiling (hence `moe-7b-q8` trends start at run #4). Also added `ggml/src/ggml-cuda` to suspect-commit filtering, Alpha `hwmon` thermal-throttle sampling, green `>+10%` `perf_improvement` callouts, explicit CMake build-flag provenance, and SVG hover tooltips.
 - **2026-12-24 (`0e0a8c2e4`):** Added an unmeasured `-n 1` completion warmup before timed TTFT (eliminating cold shader/page-cache spikes) and made `ttft_ms` alerting warning-only.
 - **2026-12-22 (`471dec17a`):** Initial 3-model baseline (`dense-7b-q4`, `dense-7b-q8`, `moe-7b-q4`) across `bravo-cuda`, `alpha-vulkan`, and `alpha-rocm`.
