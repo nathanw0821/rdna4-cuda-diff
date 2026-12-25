@@ -13,6 +13,7 @@ from typing import Any
 CLOSING_LINE = "I work rotating 12-hour night shifts, so replies or re-tests can take 24 to 48 hours."
 
 SUSPECT_PATHSPECS = [
+    "ggml/src/ggml-cuda",
     "ggml/src/ggml-hip",
     "ggml/src/ggml-vulkan",
     "ggml/src/ggml.c",
@@ -117,6 +118,18 @@ def detect_regressions(
                                 "kind": "perf_regression",
                             }
                         )
+                    elif delta_pct > threshold_pct:
+                        regressions.append(
+                            {
+                                "lane": lane,
+                                "model_id": model_id,
+                                "metric": metric,
+                                "prev_value": pv,
+                                "curr_value": cv,
+                                "delta_pct": delta_pct,
+                                "kind": "perf_improvement",
+                            }
+                        )
             # Lower-is-better latency metric (warning-only; requires both >ttft_warn_pct and >ttft_warn_abs_ms).
             pv_t = prev.get("ttft_ms")
             cv_t = curr.get("ttft_ms")
@@ -160,7 +173,7 @@ def detect_regressions(
 
 
 def collect_suspect_commits(llama_repo: str | Path, last_green_sha: str, first_red_sha: str) -> list[dict[str, str]]:
-    """Collect candidate suspect commits touching ggml-hip, ggml-vulkan, or core ggml."""
+    """Collect candidate suspect commits touching ggml-cuda/hip, ggml-vulkan, or core ggml."""
     repo_path = Path(llama_repo)
     if not last_green_sha or not first_red_sha or not (repo_path / ".git").exists():
         return []
@@ -219,7 +232,7 @@ def render_fail_alert(
             f"{reg['metric']}: {reg['prev_value']} -> {reg['curr_value']}{delta}"
         )
 
-    lines.append("  Candidate suspect commits (ggml-hip, ggml-vulkan, core ggml):")
+    lines.append("  Candidate suspect commits (ggml-cuda/hip, ggml-vulkan, core ggml):")
     if suspect_commits:
         for c in suspect_commits[:20]:
             lines.append(f"    * {c['sha']} {c['subject']}")
@@ -276,17 +289,17 @@ def render_issue_template(
     if affected_lane == "alpha-rocm":
         repro_cmd = (
             f"HIP_VISIBLE_DEVICES=0 ./build-rocm/bin/llama-bench "
-            f"-m {model_file} -p 512 -n 128 -ngl 99 -fa 1 -r 3 -o json"
+            f"-m {model_file} -p 512 -n 128 -ngl 99 -fa 1 -r 5 -o json"
         )
     elif affected_lane == "alpha-vulkan":
         repro_cmd = (
             f"GGML_VK_VISIBLE_DEVICES=0 ./build-vulkan/bin/llama-bench "
-            f"-m {model_file} -p 512 -n 128 -ngl 99 -fa 1 -r 3 -o json"
+            f"-m {model_file} -p 512 -n 128 -ngl 99 -fa 1 -r 5 -o json"
         )
     else:
         repro_cmd = (
             f"./build-cuda/bin/llama-bench "
-            f"-m {model_file} -p 512 -n 128 -ngl 99 -fa 1 -r 3 -o json"
+            f"-m {model_file} -p 512 -n 128 -ngl 99 -fa 1 -r 5 -o json"
         )
 
     return f"""### Summary
@@ -301,7 +314,7 @@ Daily automated differential benchmark (`RDNA 4 vs CUDA`) detected a regression/
 
 {chr(10).join(reg_lines)}
 
-### Candidate Suspect Commits (`ggml-hip`, `ggml-vulkan`, core `ggml`)
+### Candidate Suspect Commits (`ggml-cuda/hip`, `ggml-vulkan`, core `ggml`)
 
 {commit_lines}
 
@@ -397,7 +410,13 @@ def analyze_row(
         updated["issue_template_path"] = issue_path_str
         alert_text = render_fail_alert(updated, last_green_sha, regressions, suspects, issue_path_str)
     else:
-        updated["suspect_commits"] = []
+        has_improvement = any(r["kind"] == "perf_improvement" for r in regressions)
+        if updated["status"] == "green" and has_improvement and llama_repo and last_green_sha:
+            updated["suspect_commits"] = collect_suspect_commits(
+                llama_repo, last_green_sha, updated["llama_cpp_sha"]
+            )
+        else:
+            updated["suspect_commits"] = []
         updated["issue_template_path"] = None
 
     return updated, alert_text
@@ -437,7 +456,17 @@ def main(argv: list[str] | None = None) -> int:
     if alert_text:
         print(alert_text)
     else:
-        print(f"ANALYSIS OK: status={updated['status']} ({len(updated['regressions'])} warnings/drift notes)")
+        gains = [r for r in updated["regressions"] if r.get("kind") == "perf_improvement"]
+        if gains:
+            print(f"PERF_IMPROVEMENT: {len(gains)} >+{args.threshold_pct:.1f}% speedup(s) at {updated['llama_cpp_short_sha']}")
+            for g in gains:
+                print(
+                    f"  - {g['lane']} / {g['model_id']} :: {g['metric']}: "
+                    f"{g['prev_value']} -> {g['curr_value']} ({g['delta_pct']:+.2f}%)"
+                )
+            for c in updated.get("suspect_commits", [])[:5]:
+                print(f"  * {c['sha']} {c['subject']}")
+        print(f"ANALYSIS OK: status={updated['status']} ({len(updated['regressions'])} warnings/drift/gain notes)")
     return 0
 
 

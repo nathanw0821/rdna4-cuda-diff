@@ -42,6 +42,10 @@ Fixed permanently across runs to isolate dense bandwidth, quant/dequant kernels,
 ## Methodology
 
 - **Exact-Commit Builds**: Every run builds the exact same `ggml-org/llama.cpp` SHA out-of-tree across `bravo-cuda`, `alpha-vulkan`, and `alpha-rocm` (with parallel Alpha/Bravo compilation and auto-detected `ccache`).
+- **Build Flags**: Release (`-DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DLLAMA_BUILD_TESTS=OFF`) with upstream defaults (no `-DGGML_HIP_ROCWMMA_FATTN` or extra HIP graph flags):
+  - `alpha-rocm`: `-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201`
+  - `alpha-vulkan`: `-DGGML_VULKAN=ON`
+  - `bravo-cuda`: `-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86`
 - **Discrete GPU Pinning**: Dynamically selects Alpha's discrete RX 9070 XT over the CPU iGPU and pins `GGML_VK_VISIBLE_DEVICES=0` / `HIP_VISIBLE_DEVICES=0` / `ROCR_VISIBLE_DEVICES=0`.
 - **Clean-VRAM Gate & Safe `--quiesce`**: Aborts if non-essential GPU processes exceed `500 MiB`. With `--quiesce`, pauses only active configured background GPU services and restores them via `EXIT/INT/TERM` traps without touching browsers, desktop sessions, games, or SSH.
 - **Sustained-Flat Clocks & 10s Warmup**:
@@ -50,7 +54,7 @@ Fixed permanently across runs to isolate dense bandwidth, quant/dequant kernels,
   - Runs a 10-second warmup at benchmark shapes (`p512 / n128`) before timing each lane/model.
 - **Throughput & Numerical Drift**: Records `llama-bench` (`-p 512 -n 128 -ngl 99 -fa 1 -r 5 -o json`), greedy generation (`temp=0`, `seed=42`, `top_k=1`, `top_p=1.0`, `repeat_penalty=1.0`) with an unmeasured 1-token (`-n 1`) warm-up pass before the timed `-n 128` run (warming shader pipelines and page cache before recording TTFT and first token divergence vs CUDA), and 4-chunk perplexity (`config/ppl_corpus.txt`, `-c 512 --chunks 4`) for continuous ΔPPL drift.
 - **Full Per-Row Provenance**: Every row in `results/history.jsonl` captures UTC timestamp, `llama.cpp` SHA, kernels, `linux-firmware`, ROCm/Mesa/CUDA/driver versions, clock/power state, peak VRAM, and thermal-throttle status.
-- **Regression Alerting**: Compares each run against the last clean green run. Triggers **RED** (and generates `reports/issue_<short_sha>.md` with suspect commits touching `ggml-hip`, `ggml-vulkan`, and core `ggml`) only on crashes, build failures, or `>10%` drops in steady-state throughput (`pp512` / `tg128`). TTFT spikes (`>25%` and `>30 ms`) and relative ΔPPL drift (`>0.5%` vs CUDA) are logged as non-red warnings.
+- **Regression Alerting**: Compares each run against the last clean green run. Triggers **RED** (and generates `reports/issue_<short_sha>.md` with suspect commits touching `ggml-cuda/hip`, `ggml-vulkan`, and core `ggml`) only on crashes, build failures, or `>10%` drops in steady-state throughput (`pp512` / `tg128`). Steady-state throughput jumps (`>+10%`) stay **GREEN** and are highlighted on the dashboard with attributed commits (`perf_improvement`). TTFT spikes (`>25%` and `>30 ms`) and relative ΔPPL drift (`>0.5%` vs CUDA) are logged as non-red warnings.
 
 ## Usage & Hosting
 

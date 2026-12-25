@@ -183,7 +183,7 @@
           "prev_value": { "type": ["number", "string", "null"] },
           "curr_value": { "type": ["number", "string", "null"] },
           "delta_pct": { "type": ["number", "null"] },
-          "kind": { "type": "string", "enum": ["crash", "build_fail", "perf_regression", "drift", "ttft_warn"] }
+          "kind": { "type": "string", "enum": ["crash", "build_fail", "perf_regression", "perf_improvement", "drift", "ttft_warn"] }
         }
       }
     },

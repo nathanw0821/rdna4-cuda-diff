@@ -57,12 +57,50 @@ run_single_lane_model() {
       sampler_pid=$!
     else
       local dev="/sys/class/drm/${ALPHA_DRM_CARD}/device"
+      local hwmon_dir="" junc_in="" junc_crit=110000 mem_in="" mem_crit=108000
+      for hwmon_dir in "$dev"/hwmon/hwmon*; do
+        [[ -d "$hwmon_dir" ]] && break
+        hwmon_dir=""
+      done
+      if [[ -n "$hwmon_dir" ]]; then
+        local lbl
+        for lbl in "$hwmon_dir"/temp*_label; do
+          [[ -f "$lbl" ]] || continue
+          local lname base
+          lname="$(<"$lbl")"
+          base="${lbl%_label}"
+          if [[ "$lname" == "junction" && -f "${base}_input" ]]; then
+            junc_in="${base}_input"
+            [[ -f "${base}_crit" ]] && junc_crit="$(<"${base}_crit")"
+          elif [[ "$lname" == "mem" && -f "${base}_input" ]]; then
+            mem_in="${base}_input"
+            [[ -f "${base}_crit" ]] && mem_crit="$(<"${base}_crit")"
+          fi
+        done
+        if [[ -z "$junc_in" && -f "$hwmon_dir/temp1_input" ]]; then
+          junc_in="$hwmon_dir/temp1_input"
+          [[ -f "$hwmon_dir/temp1_crit" ]] && junc_crit="$(<"$hwmon_dir/temp1_crit")"
+        fi
+      fi
       (
         while true; do
           if [[ -f "$dev/mem_info_vram_used" ]]; then
-            local used
+            local used vram_mb tflag=0 jval=0 mval=0
             used="$(<"$dev/mem_info_vram_used")"
-            echo "$((used / 1024 / 1024))" >>"$vram_log"
+            vram_mb=$((used / 1024 / 1024))
+            if [[ -n "$junc_in" && -f "$junc_in" ]]; then
+              jval="$(<"$junc_in")"
+              if [[ "$jval" =~ ^[0-9]+$ && "$junc_crit" =~ ^[0-9]+$ ]] && (( jval >= junc_crit - 5000 )); then
+                tflag=1
+              fi
+            fi
+            if [[ -n "$mem_in" && -f "$mem_in" ]]; then
+              mval="$(<"$mem_in")"
+              if [[ "$mval" =~ ^[0-9]+$ && "$mem_crit" =~ ^[0-9]+$ ]] && (( mval >= mem_crit - 3000 )); then
+                tflag=1
+              fi
+            fi
+            echo "${vram_mb},${tflag}" >>"$vram_log"
           fi
           sleep 0.25
         done
@@ -74,9 +112,9 @@ run_single_lane_model() {
     local bench_json="${out_dir}/bench.json" bench_err="${out_dir}/bench.err"
     local bench_rc=0
     if [[ "$lane" == "bravo-cuda" ]]; then
-      bravo_ssh "'${bdir}/llama-bench' -m '${model_path}' -p ${BENCH_PP:-512} -n ${BENCH_TG:-128} -ngl ${BENCH_NGL:-99} -fa 1 -r ${BENCH_REPS:-3} -o json" >"$bench_json" 2>"$bench_err" || bench_rc=$?
+      bravo_ssh "'${bdir}/llama-bench' -m '${model_path}' -p ${BENCH_PP:-512} -n ${BENCH_TG:-128} -ngl ${BENCH_NGL:-99} -fa 1 -r ${BENCH_REPS:-5} -o json" >"$bench_json" 2>"$bench_err" || bench_rc=$?
     else
-      env $env_prefix "${bdir}/llama-bench" -m "$model_path" -p "${BENCH_PP:-512}" -n "${BENCH_TG:-128}" -ngl "${BENCH_NGL:-99}" -fa 1 -r "${BENCH_REPS:-3}" -o json >"$bench_json" 2>"$bench_err" || bench_rc=$?
+      env $env_prefix "${bdir}/llama-bench" -m "$model_path" -p "${BENCH_PP:-512}" -n "${BENCH_TG:-128}" -ngl "${BENCH_NGL:-99}" -fa 1 -r "${BENCH_REPS:-5}" -o json >"$bench_json" 2>"$bench_err" || bench_rc=$?
     fi
 
     if [[ "$bench_rc" -ne 0 ]]; then
@@ -162,8 +200,25 @@ print(f"{peak:.1f}" if peak > 0 else "null", "true" if throttled else "false")
 PY
 )
       else
-        peak_vram_mb="$(sort -n "$vram_log" | tail -n 1)"
-        [[ "$peak_vram_mb" =~ ^[0-9]+(\.[0-9]+)?$ ]] || peak_vram_mb="null"
+        read -r peak_vram_mb thermal_throttled < <(python3 - "$vram_log" <<'PY'
+import sys
+peak = 0.0
+throttled = False
+with open(sys.argv[1], encoding="utf-8", errors="replace") as f:
+    for line in f:
+        line = line.strip()
+        if not line:
+            continue
+        parts = [p.strip() for p in line.split(",")]
+        try:
+            peak = max(peak, float(parts[0]))
+        except ValueError:
+            pass
+        if len(parts) >= 2 and parts[1].lower() in ("1", "true", "active"):
+            throttled = True
+print(f"{peak:.1f}" if peak > 0 else "null", "true" if throttled else "false")
+PY
+)
       fi
     fi
 

@@ -102,7 +102,10 @@ def _build_svg_chart(rows: list[dict[str, Any]], model_id: str, metric: str, tit
             poly = " ".join(f"{sx(i):.1f},{sy(v):.1f}" for i, v in pts)
             parts.append(f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{poly}"/>')
         for i, v in pts:
-            parts.append(f'<circle cx="{sx(i):.1f}" cy="{sy(v):.1f}" r="3.2" fill="{color}"/>')
+            r_sha = rows[i]["llama_cpp_short_sha"]
+            r_date = rows[i]["timestamp_utc"][:10]
+            tip = html.escape(f"{lane} · {r_sha} ({r_date}): {v:.1f} tok/s")
+            parts.append(f'<circle cx="{sx(i):.1f}" cy="{sy(v):.1f}" r="3.6" fill="{color}"><title>{tip}</title></circle>')
 
     first_lbl = html.escape(rows[0]["llama_cpp_short_sha"])
     last_lbl = html.escape(rows[-1]["llama_cpp_short_sha"])
@@ -234,6 +237,25 @@ def render_html(rows: list[dict[str, Any]]) -> str:
                 "</tr>"
             )
 
+        gain_html = ""
+        gains = [r for r in latest.get("regressions", []) if r.get("kind") == "perf_improvement"]
+        if gains:
+            gain_items = []
+            for g in gains:
+                gain_items.append(
+                    f"<li><code>{html.escape(g['lane'])}</code> / <code>{html.escape(g['model_id'])}</code> — "
+                    f"<code>{html.escape(g['metric'])}</code>: {g['prev_value']} → {g['curr_value']} "
+                    f"<strong>({g['delta_pct']:+.2f}%)</strong></li>"
+                )
+            for c in (latest.get("suspect_commits") or [])[:5]:
+                gain_items.append(
+                    f'<li class="muted">Commit <code>{html.escape(c["sha"])}</code> {html.escape(c["subject"])}</li>'
+                )
+            gain_html = (
+                f'<div class="gain-box"><strong>Performance Improvements (&gt;+10%)</strong>'
+                f'<ul>{"".join(gain_items)}</ul></div>'
+            )
+
         warn_html = ""
         if latest.get("warnings") or latest.get("dirty_reasons"):
             items = "".join(
@@ -249,6 +271,7 @@ def render_html(rows: list[dict[str, Any]]) -> str:
             f'<div class="card">'
             f'<div class="card-head"><h2>Latest Diff — <code>{html.escape(latest["llama_cpp_short_sha"])}</code></h2>'
             f'<div class="filters">{"".join(filter_btns)}</div></div>'
+            f'{gain_html}'
             f'{warn_html}'
             f'<div class="table-wrap"><table id="latest-table"><thead><tr>'
             f'<th>Model</th><th>Lane</th><th>Status</th><th>PP tok/s</th><th>vs CUDA</th>'
@@ -306,6 +329,9 @@ def render_html(rows: list[dict[str, Any]]) -> str:
             f'<tr><td>linux-firmware</td><td><code>{html.escape(lat_alpha["linux_firmware"])}</code></td><td><code>{html.escape(lat_bravo["linux_firmware"])}</code></td></tr>'
             f'<tr><td>Compute Stack</td><td>ROCm <code>{html.escape(lat_alpha["rocm_version"])}</code> · Mesa <code>{html.escape(lat_alpha["mesa_version"])}</code></td>'
             f'<td>CUDA <code>{html.escape(lat_bravo["cuda_version"])}</code> · Driver <code>{html.escape(lat_bravo["nvidia_driver"])}</code></td></tr>'
+            '<tr><td>Build Flags</td>'
+            '<td>ROCm: <code>-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201</code> · Vulkan: <code>-DGGML_VULKAN=ON</code></td>'
+            '<td>CUDA: <code>-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86</code></td></tr>'
             f'<tr><td>Clock / Power State</td><td><code>{html.escape(alpha_clk_label)}</code></td>'
             f'<td>{html.escape(bravo_clk_desc)} · {html.escape(bravo_plim)} cap</td></tr>'
             '</tbody></table></div>'
@@ -412,6 +438,11 @@ def render_html(rows: list[dict[str, Any]]) -> str:
     .legend {{ display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--muted); }}
     .chart-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 14px; }}
     .chart {{ width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }}
+    .gain-box {{
+      background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.35);
+      border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.85rem; color: #bbf7d0;
+    }}
+    .gain-box ul {{ margin: 6px 0 0 18px; padding: 0; }}
     .warn-box {{
       background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.35);
       border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.85rem; color: #fde68a;

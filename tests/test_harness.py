@@ -272,6 +272,27 @@ class TestParseMetrics(unittest.TestCase):
         self.assertTrue(parse_throttle(["5708, Not Active, Active"]))
         self.assertTrue(parse_throttle(["5708, Active, Not Active"]))
 
+    def test_alpha_vram_thermal_sample_parsing(self) -> None:
+        # Mirrors the exact parsing logic in lib/bench.sh for Alpha <vram_mb>,<0|1> samples.
+        def parse_alpha(lines: list[str]) -> tuple[float | None, bool]:
+            peak = 0.0
+            throttled = False
+            for line in lines:
+                line = line.strip()
+                if not line:
+                    continue
+                parts = [p.strip() for p in line.split(",")]
+                try:
+                    peak = max(peak, float(parts[0]))
+                except ValueError:
+                    pass
+                if len(parts) >= 2 and parts[1].lower() in ("1", "true", "active"):
+                    throttled = True
+            return (peak if peak > 0 else None), throttled
+
+        self.assertEqual(parse_alpha(["5581,0", "5883,0", "5700"]), (5883.0, False))
+        self.assertEqual(parse_alpha(["5581,0", "5883,1"]), (5883.0, True))
+
 
 class TestRegressionAndIssue(unittest.TestCase):
     def test_relative_ppl_drift_threshold(self) -> None:
@@ -326,6 +347,12 @@ class TestRegressionAndIssue(unittest.TestCase):
             g("add", ".")
             g("commit", "-m", "docs: unrelated change")
 
+            # Relevant commit touching ggml-cuda (MUST appear — HIP kernels live here)
+            (fake_llama / "ggml" / "src" / "ggml-cuda").mkdir(parents=True)
+            (fake_llama / "ggml" / "src" / "ggml-cuda" / "mmq.cu").write_text("// cuda/hip change", encoding="utf-8")
+            g("add", ".")
+            g("commit", "-m", "cuda/hip: tune gfx1201 mmq")
+
             # Relevant commit touching ggml-hip (MUST appear)
             (fake_llama / "ggml" / "src" / "ggml-hip" / "mmq.cu").write_text("// change", encoding="utf-8")
             g("add", ".")
@@ -341,8 +368,10 @@ class TestRegressionAndIssue(unittest.TestCase):
             )
             self.assertEqual(updated["status"], "red")
             self.assertIn("FAIL_ALERT", alert)
-            self.assertEqual(len(updated["suspect_commits"]), 1)
-            self.assertIn("hip: change gfx1201 mmq tile", updated["suspect_commits"][0]["subject"])
+            subjects = [c["subject"] for c in updated["suspect_commits"]]
+            self.assertEqual(len(subjects), 2)
+            self.assertTrue(any("cuda/hip: tune gfx1201 mmq" in s for s in subjects))
+            self.assertTrue(any("hip: change gfx1201 mmq tile" in s for s in subjects))
             self.assertEqual(validate_schema.validate_row(updated), [])
 
             issue_md = Path(updated["issue_template_path"]).read_text(encoding="utf-8")
@@ -387,6 +416,47 @@ class TestRegressionAndIssue(unittest.TestCase):
             self.assertTrue(any("ttft_warn:" in w for w in updated["warnings"]))
             self.assertEqual(validate_schema.validate_row(updated), [])
 
+    def test_perf_improvement_stays_green_and_collects_commits(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_llama = Path(tmp) / "llama.cpp"
+            (fake_llama / "ggml" / "src" / "ggml-cuda").mkdir(parents=True)
+
+            def g(*args: str) -> str:
+                r = subprocess.run(["git", "-C", str(fake_llama), *args], check=True, capture_output=True, text=True)
+                return r.stdout.strip()
+
+            g("init", "-b", "main")
+            g("config", "user.name", "t")
+            g("config", "user.email", "t@example.com")
+            (fake_llama / "ggml" / "src" / "ggml-cuda" / "mmq.cu").write_text("// base", encoding="utf-8")
+            g("add", ".")
+            g("commit", "-m", "base")
+            green_sha = g("rev-parse", "HEAD")
+
+            (fake_llama / "ggml" / "src" / "ggml-cuda" / "mmq.cu").write_text("// fast moe", encoding="utf-8")
+            g("add", ".")
+            g("commit", "-m", "hip: speed up mul_mat_id on gfx1201")
+            new_sha = g("rev-parse", "HEAD")
+
+            prev = make_sample_row(sha=green_sha, short_sha=green_sha[:9], tg_rocm=280.0)
+            curr = make_sample_row(sha=new_sha, short_sha=new_sha[:9], tg_rocm=350.0)  # +25%
+            updated, alert = analyze_regression.analyze_row(
+                curr, [prev], llama_repo=fake_llama, reports_dir=Path(tmp) / "reports"
+            )
+            self.assertEqual(updated["status"], "green")
+            self.assertEqual(alert, "")
+            self.assertIsNone(updated["issue_template_path"])
+            gains = [r for r in updated["regressions"] if r["kind"] == "perf_improvement"]
+            self.assertEqual(len(gains), 1)
+            self.assertEqual(len(updated["suspect_commits"]), 1)
+            self.assertIn("speed up mul_mat_id", updated["suspect_commits"][0]["subject"])
+            self.assertEqual(validate_schema.validate_row(updated), [])
+
+            html_gain = generate_report.render_html([prev, updated])
+            self.assertIn('class="gain-box"', html_gain)
+            self.assertIn("Performance Improvements", html_gain)
+            self.assertIn("speed up mul_mat_id", html_gain)
+
     def test_crash_triggers_fail_alert(self) -> None:
         prev = make_sample_row(sha="1" * 40, short_sha="111111111")
         curr = make_sample_row(sha="3" * 40, short_sha="333333333", rocm_status="crash")
@@ -412,6 +482,8 @@ class TestGenerateReport(unittest.TestCase):
         self.assertIn("https://github.com/nathanw0821/rdna4-cuda-diff/blob/main/results/history.jsonl", html_doc)
         self.assertIn("https://github.com/nathanw0821/rdna4-cuda-diff/issues", html_doc)
         self.assertIn("https://github.com/nathanw0821/rdna4-cuda-diff/discussions", html_doc)
+        self.assertIn("-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201", html_doc)
+        self.assertIn("<title>alpha-rocm · 222222222", html_doc)
         self.assertIn("<th>CUDA / Driver</th>", html_doc)
         self.assertIn("<th>Regressions</th>", html_doc)
         self.assertIn("<th>Drift</th>", html_doc)
