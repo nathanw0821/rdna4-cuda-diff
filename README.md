@@ -7,22 +7,22 @@ Automated, CLI-only daily differential benchmark tracking **`ggml-org/llama.cpp`
 ## Latest Summary
 
 <!-- BENCHMARK_TABLE_START -->
-**Latest run:** `5090ef288` · Status: **GREEN** · UTC: `2026-12-25T14:28:31Z` · `amdgpu` level: `manual` (`pinned=True`) · `pp2048/tg128` · `wikitext-2`
+**Latest run:** `9835ebd03` · Status: **GREEN** · UTC: `2026-12-26T12:45:19Z` · `amdgpu` level: `manual` (`pinned=True`) · `pp2048/tg128` · `wikitext-2`
 
 | Model | Lane | Status | PP tok/s | TG tok/s | TTFT (ms) | Peak VRAM (MiB) | Mean KLD (Top-1) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `dense-7b-q4` | `bravo-cuda` | `pass` | 4593.8 ±41.8 | 115.0 ±0.3 | 29.1 | 5728 | baseline |
-| `dense-7b-q4` | `alpha-vulkan` | `pass` | 3965.3 ±12.4 | 115.5 ±0.3 | 58.9 | 5747 | 0.0012 (98.7%) |
-| `dense-7b-q4` | `alpha-rocm` | `pass` | 3630.1 ±92.6 | 106.7 ±0.0 | 41.8 | 6051 | 0.0010 (98.6%) |
-| `dense-7b-q8` | `bravo-cuda` | `pass` | 4875.6 ±124.0 | 87.7 ±0.4 | 24.4 | 8724 | baseline |
-| `dense-7b-q8` | `alpha-vulkan` | `pass` | 4129.8 ±9.5 | 76.4 ±0.1 | 45.0 | 8742 | 0.0011 (98.2%) |
-| `dense-7b-q8` | `alpha-rocm` | `pass` | 4839.1 ±33.6 | 68.3 ±0.5 | 31.9 | 9051 | 0.0012 (98.4%) |
-| `moe-7b-q4` | `bravo-cuda` | `pass` | 14797.4 ±88.6 | 578.6 ±3.7 | 66.6 | 5370 | baseline |
-| `moe-7b-q4` | `alpha-vulkan` | `pass` | 12223.5 ±70.1 | 543.4 ±0.4 | 66.7 | 5617 | 0.0030 (97.6%) |
-| `moe-7b-q4` | `alpha-rocm` | `pass` | 10717.2 ±93.9 | 280.4 ±0.3 | 47.4 | 5944 | 0.0030 (97.6%) |
-| `moe-7b-q8` | `bravo-cuda` | `pass` | 14719.1 ±144.2 | 431.7 ±2.1 | 62.5 | 8526 | baseline |
-| `moe-7b-q8` | `alpha-vulkan` | `pass` | 14377.9 ±13.0 | 382.9 ±0.2 | 55.9 | 8569 | 0.0032 (96.9%) |
-| `moe-7b-q8` | `alpha-rocm` | `pass` | 11036.9 ±2404.2 | 261.4 ±0.3 | 40.2 | 8889 | 0.0031 (97.8%) |
+| `dense-7b-q4` | `bravo-cuda` | `pass` | 4571.7 ±58.7 | 113.8 ±0.4 | 28.1 | 5706 | baseline |
+| `dense-7b-q4` | `alpha-vulkan` | `pass` | 4047.8 ±7.3 | 118.2 ±0.2 | 59.3 | 5757 | 0.0012 (98.7%) |
+| `dense-7b-q4` | `alpha-rocm` | `pass` | 3649.7 ±33.9 | 106.4 ±0.1 | 41.0 | 6085 | 0.0010 (98.6%) |
+| `dense-7b-q8` | `bravo-cuda` | `pass` | 4802.1 ±136.0 | 85.8 ±0.4 | 25.9 | 8702 | baseline |
+| `dense-7b-q8` | `alpha-vulkan` | `pass` | 4194.9 ±11.7 | 76.2 ±0.2 | 45.7 | 9013 | 0.0011 (98.2%) |
+| `dense-7b-q8` | `alpha-rocm` | `pass` | 4719.9 ±255.8 | 68.5 ±0.1 | 31.8 | 9386 | 0.0012 (98.4%) |
+| `moe-7b-q4` | `bravo-cuda` | `pass` | 14754.3 ±140.0 | 580.5 ±3.6 | 65.3 | 5348 | baseline |
+| `moe-7b-q4` | `alpha-vulkan` | `pass` | 12219.9 ±101.6 | 542.2 ±0.5 | 67.5 | 5984 | 0.0030 (97.6%) |
+| `moe-7b-q4` | `alpha-rocm` | `pass` | 10610.2 ±271.4 | 279.6 ±0.5 | 47.6 | 6292 | 0.0030 (97.6%) |
+| `moe-7b-q8` | `bravo-cuda` | `pass` | 14589.3 ±93.2 | 430.7 ±1.6 | 60.5 | 8304 | baseline |
+| `moe-7b-q8` | `alpha-vulkan` | `pass` | 14432.3 ±66.7 | 381.7 ±0.4 | 56.9 | 8916 | 0.0032 (96.9%) |
+| `moe-7b-q8` | `alpha-rocm` | `pass` | 11312.0 ±1742.2 | 261.2 ±0.3 | 40.3 | 9237 | 0.0031 (97.8%) |
 <!-- BENCHMARK_TABLE_END -->
 
 ## Hardware Matrix
