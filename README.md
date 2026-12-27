@@ -1,6 +1,8 @@
 # RDNA 4 vs CUDA Daily Diff Harness (`rdna4-cuda-diff`)
 
-> **Live Dashboard & Trend Charts:** [nathanw0821.github.io/rdna4-cuda-diff](https://nathanw0821.github.io/rdna4-cuda-diff/) · Raw JSONL ledger: [`results/history.jsonl`](results/history.jsonl)
+[![RDNA 4 vs CUDA status](https://nathanw0821.github.io/rdna4-cuda-diff/badge.svg)](https://nathanw0821.github.io/rdna4-cuda-diff/)
+
+> **Live Dashboard & Trend Charts:** [nathanw0821.github.io/rdna4-cuda-diff](https://nathanw0821.github.io/rdna4-cuda-diff/) · Atom feed: [`feed.xml`](https://nathanw0821.github.io/rdna4-cuda-diff/feed.xml) · Raw JSONL ledger: [`results/history.jsonl`](results/history.jsonl)
 
 Automated, CLI-only daily differential benchmark tracking **`ggml-org/llama.cpp`** across AMD RDNA 4 (ROCm/HIP and Vulkan/RADV) and an NVIDIA Ampere CUDA golden baseline. Built for clean commit-over-commit regression detection and actionable upstream bug reports.
 

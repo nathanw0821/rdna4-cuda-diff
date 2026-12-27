@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Strictly isolated repo-local auto-publish with dirty-run guard.
-# Stages and pushes ONLY: results/history.jsonl, docs/index.html, README.md.
+# Stages and pushes ONLY: results/history.jsonl, docs/index.html, docs/badge.svg, docs/feed.xml, README.md.
 
 if [[ -n "${_RDNA4_PUBLISH_SH:-}" ]]; then
   return 0
 fi
 _RDNA4_PUBLISH_SH=1
 
-ALLOWED_PUBLISH_FILES=("results/history.jsonl" "docs/index.html" "README.md")
+ALLOWED_PUBLISH_FILES=("results/history.jsonl" "docs/index.html" "docs/badge.svg" "docs/feed.xml" "README.md")
 
 publish_artifacts() {
   local repo_root="$1"
@@ -35,8 +35,16 @@ publish_artifacts() {
     return 1
   fi
 
-  # Stage ONLY the three explicitly allowed generated artifacts.
-  git -C "$repo_root" add -- "${ALLOWED_PUBLISH_FILES[@]}"
+  # Stage ONLY the explicitly allowed generated artifacts that exist.
+  local to_add=() f
+  for f in "${ALLOWED_PUBLISH_FILES[@]}"; do
+    if [[ -e "${repo_root}/${f}" ]]; then
+      to_add+=("$f")
+    fi
+  done
+  if (( ${#to_add[@]} > 0 )); then
+    git -C "$repo_root" add -- "${to_add[@]}"
+  fi
 
   local staged
   staged="$(git -C "$repo_root" diff --cached --name-only)"

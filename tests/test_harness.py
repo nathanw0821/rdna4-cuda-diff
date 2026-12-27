@@ -700,6 +700,48 @@ class TestGenerateReport(unittest.TestCase):
         self.assertIn("pp2048/tg128", md)
         self.assertIn("wikitext-2", md)
 
+    def test_badge_svg_and_atom_feed(self) -> None:
+        import xml.etree.ElementTree as ET
+
+        rows = [
+            make_sample_row(sha="1" * 40, short_sha="111111111", pp_rocm=1150.0, tg_rocm=82.0),
+            make_sample_row(sha="2" * 40, short_sha="222222222", pp_rocm=1220.0, tg_rocm=86.5),
+        ]
+        badge = generate_report.render_badge_svg(rows)
+        ET.fromstring(badge)
+        self.assertIn("RDNA 4 vs CUDA", badge)
+        self.assertIn("GREEN · 222222222", badge)
+        self.assertIn("#22c55e", badge)
+
+        red_row = make_sample_row(sha="3" * 40, short_sha="333333333", status="red")
+        badge_red = generate_report.render_badge_svg([red_row])
+        ET.fromstring(badge_red)
+        self.assertIn("RED · 333333333", badge_red)
+        self.assertIn("#ef4444", badge_red)
+
+        gain_row = make_sample_row(sha="4" * 40, short_sha="444444444", status="green")
+        gain_row["regressions"] = [
+            {
+                "lane": "alpha-rocm",
+                "model_id": "moe-7b-q4",
+                "metric": "tg_tok_s",
+                "prev_value": 280.0,
+                "curr_value": 350.0,
+                "delta_pct": 25.0,
+                "kind": "perf_improvement",
+            }
+        ]
+        feed = generate_report.render_atom_feed(rows + [gain_row])
+        ET.fromstring(feed)
+        self.assertIn("https://nathanw0821.github.io/rdna4-cuda-diff/feed.xml", feed)
+        self.assertIn("#run-222222222", feed)
+        self.assertIn("[GREEN +GAIN]", feed)
+        self.assertIn("alpha-rocm/moe-7b-q4 tg_tok_s +25.0%", feed)
+
+        html_doc = generate_report.render_html(rows)
+        self.assertIn('type="application/atom+xml"', html_doc)
+        self.assertIn('href="feed.xml"', html_doc)
+
 
 class TestPublishGuards(unittest.TestCase):
     def test_dirty_guard_and_isolation_guard(self) -> None:
@@ -709,6 +751,8 @@ class TestPublishGuards(unittest.TestCase):
             (repo / "docs").mkdir()
             (repo / "results" / "history.jsonl").write_text("", encoding="utf-8")
             (repo / "docs" / "index.html").write_text("<html/>", encoding="utf-8")
+            (repo / "docs" / "badge.svg").write_text("<svg/>", encoding="utf-8")
+            (repo / "docs" / "feed.xml").write_text("<feed/>", encoding="utf-8")
             (repo / "README.md").write_text("hi\n", encoding="utf-8")
             subprocess.run(["git", "-C", str(repo), "init", "-b", "main"], check=True, capture_output=True)
             subprocess.run(["git", "-C", str(repo), "config", "user.name", "t"], check=True)

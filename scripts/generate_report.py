@@ -13,6 +13,7 @@ from typing import Any
 MARKER_START = "<!-- BENCHMARK_TABLE_START -->"
 MARKER_END = "<!-- BENCHMARK_TABLE_END -->"
 REPO_URL = "https://github.com/nathanw0821/rdna4-cuda-diff"
+PAGES_URL = "https://nathanw0821.github.io/rdna4-cuda-diff"
 
 LANE_ORDER = ("bravo-cuda", "alpha-vulkan", "alpha-rocm")
 LANE_COLORS = {
@@ -424,6 +425,7 @@ def render_html(rows: list[dict[str, Any]]) -> str:
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RDNA 4 vs CUDA Daily Diff — llama.cpp</title>
+  <link rel="alternate" type="application/atom+xml" title="RDNA 4 vs CUDA Daily Diff" href="feed.xml">
   <style>
     :root {{
       --bg: #020617;
@@ -531,7 +533,7 @@ def render_html(rows: list[dict[str, Any]]) -> str:
         </table>
       </div>
     </div>
-    <footer>Static report generated directly from <code>results/history.jsonl</code>. Zero backend DB, zero external CDN dependencies. · <a href="{REPO_URL}">Source</a> · <a href="{REPO_URL}/blob/main/results/history.jsonl">Raw ledger</a> · <a href="{REPO_URL}/issues">Feedback / Test Requests</a> · <a href="{REPO_URL}/discussions">Discussions</a></footer>
+    <footer>Static report generated directly from <code>results/history.jsonl</code>. Zero backend DB, zero external CDN dependencies. · <a href="feed.xml">Atom Feed</a> · <a href="{REPO_URL}">Source</a> · <a href="{REPO_URL}/blob/main/results/history.jsonl">Raw ledger</a> · <a href="{REPO_URL}/issues">Feedback / Test Requests</a> · <a href="{REPO_URL}/discussions">Discussions</a></footer>
   </div>
   <script>
     document.querySelectorAll('.filter-btn').forEach(btn => {{
@@ -552,6 +554,139 @@ def render_html(rows: list[dict[str, Any]]) -> str:
 """
 
 
+def render_badge_svg(rows: list[dict[str, Any]]) -> str:
+    """Render a flat shields-style SVG status badge for README/external embeds."""
+    label = "RDNA 4 vs CUDA"
+    if not rows:
+        value = "NO RUNS"
+        color = "#64748b"
+    else:
+        latest = rows[-1]
+        st = str(latest.get("status", "unknown")).lower()
+        short_sha = latest.get("llama_cpp_short_sha", "unknown")
+        if st == "green":
+            value = f"GREEN · {short_sha}"
+            color = "#22c55e"
+        elif st == "red":
+            value = f"RED · {short_sha}"
+            color = "#ef4444"
+        elif st == "dirty":
+            value = f"DIRTY · {short_sha}"
+            color = "#f59e0b"
+        else:
+            value = f"{st.upper()} · {short_sha}"
+            color = "#64748b"
+
+    # Estimate pixel widths cleanly (no font metrics dependency).
+    label_w = max(84, int(len(label) * 6.8 + 16))
+    value_w = max(72, int(len(value) * 6.8 + 16))
+    total_w = label_w + value_w
+    label_x = label_w / 2.0
+    value_x = label_w + value_w / 2.0
+
+    esc_label = html.escape(label)
+    esc_value = html.escape(value)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{total_w}" height="20" role="img" '
+        f'aria-label="{esc_label}: {esc_value}">'
+        f'<title>{esc_label}: {esc_value}</title>'
+        f'<linearGradient id="s" x2="0" y2="100%">'
+        f'<stop offset="0" stop-color="#bbb" stop-opacity=".1"/>'
+        f'<stop offset="1" stop-opacity=".1"/>'
+        f'</linearGradient>'
+        f'<clipPath id="r"><rect width="{total_w}" height="20" rx="3" fill="#fff"/></clipPath>'
+        f'<g clip-path="url(#r)">'
+        f'<rect width="{label_w}" height="20" fill="#1e293b"/>'
+        f'<rect x="{label_w}" width="{value_w}" height="20" fill="{color}"/>'
+        f'<rect width="{total_w}" height="20" fill="url(#s)"/>'
+        f'</g>'
+        f'<g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" '
+        f'text-rendering="geometricPrecision" font-size="11">'
+        f'<text x="{label_x:.1f}" y="14" fill="#010101" fill-opacity=".3">{esc_label}</text>'
+        f'<text x="{label_x:.1f}" y="13.5">{esc_label}</text>'
+        f'<text x="{value_x:.1f}" y="14" fill="#010101" fill-opacity=".3">{esc_value}</text>'
+        f'<text x="{value_x:.1f}" y="13.5">{esc_value}</text>'
+        f'</g></svg>\n'
+    )
+
+
+def render_atom_feed(rows: list[dict[str, Any]], max_entries: int = 30) -> str:
+    """Render a static Atom 1.0 feed highlighting daily runs, regressions, and >+10% gains."""
+    recent = list(reversed(rows[-max_entries:])) if rows else []
+    updated = recent[0]["timestamp_utc"] if recent else "1970-01-01T00:00:00Z"
+
+    entries_xml: list[str] = []
+    for row in recent:
+        ssha = row["llama_cpp_short_sha"]
+        full_sha = row["llama_cpp_sha"]
+        ts = row["timestamp_utc"]
+        st = str(row.get("status", "unknown")).lower()
+        regs = row.get("regressions") or []
+        gains = [r for r in regs if r.get("kind") == "perf_improvement"]
+        hard = [r for r in regs if r.get("kind") in ("crash", "build_fail", "perf_regression", "op_fail")]
+
+        if st == "green" and gains:
+            tag = "[GREEN +GAIN]"
+        else:
+            tag = f"[{st.upper()}]"
+        title = f"{tag} llama.cpp {ssha}"
+
+        summary_parts: list[str] = [f"Status: {st.upper()} (dirty={row.get('dirty', False)})."]
+        if hard:
+            summary_parts.append(f"Regressions/failures: {len(hard)}.")
+        if gains:
+            gain_str = ", ".join(
+                f"{g['lane']}/{g['model_id']} {g['metric']} {g['delta_pct']:+.1f}%"
+                for g in gains
+            )
+            summary_parts.append(f"Speedups: {gain_str}.")
+
+        bo = row.get("backend_ops") or {}
+        if bo:
+            bo_str = ", ".join(
+                f"{lane} {info.get('passed', '?')}/{info.get('total', '?')}"
+                for lane, info in bo.items()
+            )
+            summary_parts.append(f"backend-ops: {bo_str}.")
+
+        tg_notes: list[str] = []
+        for mid in ("dense-7b-q4", "moe-7b-q4"):
+            lanes = [e for e in row.get("lanes", []) if e.get("model_id") == mid and e.get("tg_tok_s") is not None]
+            if lanes:
+                vals = ", ".join(f"{e['lane'].replace('alpha-', '').replace('bravo-', '')}={e['tg_tok_s']:.1f}" for e in lanes)
+                tg_notes.append(f"{mid} TG ({vals} tok/s)")
+        if tg_notes:
+            summary_parts.append("; ".join(tg_notes) + ".")
+
+        entry_url = f"{PAGES_URL}/#run-{ssha}"
+        entries_xml.append(
+            "  <entry>\n"
+            f"    <title>{html.escape(title)}</title>\n"
+            f"    <id>tag:rdna4-cuda-diff,{ts[:10]}:{html.escape(row['run_id'])}</id>\n"
+            f"    <updated>{html.escape(ts)}</updated>\n"
+            f'    <link rel="alternate" href="{html.escape(entry_url)}"/>\n'
+            f'    <link rel="related" href="https://github.com/ggml-org/llama.cpp/commit/{html.escape(full_sha)}"/>\n'
+            f"    <summary>{html.escape(' '.join(summary_parts))}</summary>\n"
+            "  </entry>"
+        )
+
+    entries_block = "\n".join(entries_xml)
+    if entries_block:
+        entries_block += "\n"
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<feed xmlns="http://www.w3.org/2005/Atom">\n'
+        "  <title>RDNA 4 vs CUDA Daily Diff — llama.cpp</title>\n"
+        f"  <id>{PAGES_URL}/feed.xml</id>\n"
+        f"  <updated>{html.escape(updated)}</updated>\n"
+        f'  <link rel="self" type="application/atom+xml" href="{PAGES_URL}/feed.xml"/>\n'
+        f'  <link rel="alternate" type="text/html" href="{PAGES_URL}/"/>\n'
+        "  <author><name>nathanw0821</name></author>\n"
+        f"{entries_block}"
+        "</feed>\n"
+    )
+
+
 def update_readme(readme_path: Path, table_md: str) -> None:
     if not readme_path.exists():
         return
@@ -567,9 +702,11 @@ def update_readme(readme_path: Path, table_md: str) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate docs/index.html and update README.md table.")
+    parser = argparse.ArgumentParser(description="Generate docs/index.html, badge.svg, feed.xml and update README.md table.")
     parser.add_argument("--history", default="results/history.jsonl")
     parser.add_argument("--html-out", default="docs/index.html")
+    parser.add_argument("--badge-out", default="", help="Optional path for SVG badge (default: <html_out dir>/badge.svg)")
+    parser.add_argument("--feed-out", default="", help="Optional path for Atom feed (default: <html_out dir>/feed.xml)")
     parser.add_argument("--readme", default="README.md")
     args = parser.parse_args(argv)
 
@@ -578,8 +715,16 @@ def main(argv: list[str] | None = None) -> int:
     html_out.parent.mkdir(parents=True, exist_ok=True)
     html_out.write_text(render_html(rows), encoding="utf-8")
 
+    badge_out = Path(args.badge_out) if args.badge_out else html_out.parent / "badge.svg"
+    badge_out.parent.mkdir(parents=True, exist_ok=True)
+    badge_out.write_text(render_badge_svg(rows), encoding="utf-8")
+
+    feed_out = Path(args.feed_out) if args.feed_out else html_out.parent / "feed.xml"
+    feed_out.parent.mkdir(parents=True, exist_ok=True)
+    feed_out.write_text(render_atom_feed(rows), encoding="utf-8")
+
     update_readme(Path(args.readme), render_markdown_summary(rows))
-    print(f"REPORT OK: {html_out} ({len(rows)} row(s))")
+    print(f"REPORT OK: {html_out}, {badge_out}, {feed_out} ({len(rows)} row(s))")
     return 0
 
 

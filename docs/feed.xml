@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>RDNA 4 vs CUDA Daily Diff — llama.cpp</title>
+  <id>https://nathanw0821.github.io/rdna4-cuda-diff/feed.xml</id>
+  <updated>2026-12-27T13:18:13Z</updated>
+  <link rel="self" type="application/atom+xml" href="https://nathanw0821.github.io/rdna4-cuda-diff/feed.xml"/>
+  <link rel="alternate" type="text/html" href="https://nathanw0821.github.io/rdna4-cuda-diff/"/>
+  <author><name>nathanw0821</name></author>
+  <entry>
+    <title>[GREEN] llama.cpp 3c13a6e30</title>
+    <id>tag:rdna4-cuda-diff,2026-12-27:20261227T131813Z-3c13a6e30</id>
+    <updated>2026-12-27T13:18:13Z</updated>
+    <link rel="alternate" href="https://nathanw0821.github.io/rdna4-cuda-diff/#run-3c13a6e30"/>
+    <link rel="related" href="https://github.com/ggml-org/llama.cpp/commit/3c13a6e30951f860e91391cc898ed1407daa3c73"/>
+    <summary>Status: GREEN (dirty=False). backend-ops: bravo-cuda 12097/12097, alpha-vulkan 13567/13567, alpha-rocm 11818/11819. dense-7b-q4 TG (cuda=113.2, vulkan=115.0, rocm=107.2 tok/s); moe-7b-q4 TG (cuda=577.7, vulkan=542.7, rocm=280.1 tok/s).</summary>
+  </entry>
+  <entry>
+    <title>[GREEN] llama.cpp 9835ebd03</title>
+    <id>tag:rdna4-cuda-diff,2026-12-26:20261226T124519Z-9835ebd03</id>
+    <updated>2026-12-26T12:45:19Z</updated>
+    <link rel="alternate" href="https://nathanw0821.github.io/rdna4-cuda-diff/#run-9835ebd03"/>
+    <link rel="related" href="https://github.com/ggml-org/llama.cpp/commit/9835ebd03ce75497e8c6ab04397d1ef4a5c47ebe"/>
+    <summary>Status: GREEN (dirty=False). backend-ops: bravo-cuda 12064/12064, alpha-vulkan 13534/13534, alpha-rocm 11785/11786. dense-7b-q4 TG (cuda=113.8, vulkan=118.2, rocm=106.4 tok/s); moe-7b-q4 TG (cuda=580.5, vulkan=542.2, rocm=279.6 tok/s).</summary>
+  </entry>
+  <entry>
+    <title>[GREEN] llama.cpp 5090ef288</title>
+    <id>tag:rdna4-cuda-diff,2026-12-25:20261225T142831Z-5090ef288</id>
+    <updated>2026-12-25T14:28:31Z</updated>
+    <link rel="alternate" href="https://nathanw0821.github.io/rdna4-cuda-diff/#run-5090ef288"/>
+    <link rel="related" href="https://github.com/ggml-org/llama.cpp/commit/5090ef2882aa8c665218b633b840ef48afd186c0"/>
+    <summary>Status: GREEN (dirty=False). backend-ops: bravo-cuda 11806/11806, alpha-vulkan 13276/13276, alpha-rocm 11529/11530. dense-7b-q4 TG (cuda=115.0, vulkan=115.5, rocm=106.7 tok/s); moe-7b-q4 TG (cuda=578.6, vulkan=543.4, rocm=280.4 tok/s).</summary>
+  </entry>
+  <entry>
+    <title>[GREEN] llama.cpp 5090ef288</title>
+    <id>tag:rdna4-cuda-diff,2026-12-25:20261225T111702Z-5090ef288</id>
+    <updated>2026-12-25T11:17:02Z</updated>
+    <link rel="alternate" href="https://nathanw0821.github.io/rdna4-cuda-diff/#run-5090ef288"/>
+    <link rel="related" href="https://github.com/ggml-org/llama.cpp/commit/5090ef2882aa8c665218b633b840ef48afd186c0"/>
+    <summary>Status: GREEN (dirty=False). dense-7b-q4 TG (cuda=113.4, vulkan=115.5, rocm=107.3 tok/s); moe-7b-q4 TG (cuda=582.2, vulkan=545.0, rocm=280.2 tok/s).</summary>
+  </entry>
+  <entry>
+    <title>[GREEN] llama.cpp 0e0a8c2e4</title>
+    <id>tag:rdna4-cuda-diff,2026-12-24:20261224T105041Z-0e0a8c2e4</id>
+    <updated>2026-12-24T10:50:41Z</updated>
+    <link rel="alternate" href="https://nathanw0821.github.io/rdna4-cuda-diff/#run-0e0a8c2e4"/>
+    <link rel="related" href="https://github.com/ggml-org/llama.cpp/commit/0e0a8c2e4f414ba22a5ce609c2d89dd62c0e7976"/>
+    <summary>Status: GREEN (dirty=False). dense-7b-q4 TG (cuda=114.5, vulkan=114.8, rocm=107.1 tok/s); moe-7b-q4 TG (cuda=582.6, vulkan=543.6, rocm=279.9 tok/s).</summary>
+  </entry>
+  <entry>
+    <title>[GREEN] llama.cpp 6876fbd06</title>
+    <id>tag:rdna4-cuda-diff,2026-12-23:20261223T101559Z-6876fbd06</id>
+    <updated>2026-12-23T10:15:59Z</updated>
+    <link rel="alternate" href="https://nathanw0821.github.io/rdna4-cuda-diff/#run-6876fbd06"/>
+    <link rel="related" href="https://github.com/ggml-org/llama.cpp/commit/6876fbd06e8f831889a185ab3b1d3ec10e4a3043"/>
+    <summary>Status: GREEN (dirty=False). dense-7b-q4 TG (cuda=113.7, vulkan=114.6, rocm=107.1 tok/s); moe-7b-q4 TG (cuda=584.4, vulkan=543.2, rocm=280.0 tok/s).</summary>
+  </entry>
+  <entry>
+    <title>[GREEN] llama.cpp 471dec17a</title>
+    <id>tag:rdna4-cuda-diff,2026-12-22:20261222T153226Z-471dec17a</id>
+    <updated>2026-12-22T15:32:26Z</updated>
+    <link rel="alternate" href="https://nathanw0821.github.io/rdna4-cuda-diff/#run-471dec17a"/>
+    <link rel="related" href="https://github.com/ggml-org/llama.cpp/commit/471dec17aa82b05bf1e5d553cf85e8d2ff6bcab5"/>
+    <summary>Status: GREEN (dirty=False). dense-7b-q4 TG (cuda=116.4, vulkan=119.4, rocm=106.2 tok/s); moe-7b-q4 TG (cuda=573.6, vulkan=537.9, rocm=277.5 tok/s).</summary>
+  </entry>
+</feed>
