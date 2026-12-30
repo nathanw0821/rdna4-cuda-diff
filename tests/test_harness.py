@@ -630,6 +630,20 @@ class TestGenerateReport(unittest.TestCase):
         html_doc = generate_report.render_html(rows)
         self.assertIn('id="run-111111111"', html_doc)
         self.assertIn('id="run-222222222"', html_doc)
+        import re
+        self.assertIn('<script id="runs-data" type="application/json">', html_doc)
+        m = re.search(r'<script id="runs-data" type="application/json">(.*?)</script>', html_doc, re.DOTALL)
+        self.assertIsNotNone(m)
+        runs_data = json.loads(m.group(1).replace("<\\/", "</"))
+        self.assertIn("111111111", runs_data["sha_to_id"])
+        self.assertIn("222222222", runs_data["sha_to_id"])
+        old_run = runs_data["runs"][runs_data["sha_to_id"]["111111111"]]
+        new_run = runs_data["runs"][runs_data["sha_to_id"]["222222222"]]
+        self.assertIn("1150.0", old_run["diff_html"])
+        self.assertIn("1220.0", new_run["diff_html"])
+        self.assertIn("Historical Diff", old_run["diff_html"])
+        self.assertIn("← Latest (222222222)", old_run["diff_html"])
+        self.assertIn("Latest Diff", new_run["diff_html"])
         self.assertIn("<svg", html_doc)
         self.assertIn("Environment &amp; Pinned Model SHA-256s", html_doc)
         self.assertIn("https://github.com/ggml-org/llama.cpp/commit/" + "2" * 40, html_doc)

@@ -184,7 +184,182 @@ def render_markdown_summary(rows: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def _render_diff_card(row: dict[str, Any], is_latest: bool = True, latest_short_sha: str = "") -> str:
+    """Render the Diff table card for a specific run row."""
+    cuda_map = {
+        e["model_id"]: e
+        for e in row.get("lanes", [])
+        if e["lane"] == "bravo-cuda" and e["status"] == "pass"
+    }
+
+    table_rows = []
+    model_ids = sorted({e["model_id"] for e in row.get("lanes", [])})
+    for e in row.get("lanes", []):
+        base = cuda_map.get(e["model_id"])
+        pp_ratio = "—"
+        tg_ratio = "—"
+        if e["lane"] != "bravo-cuda" and base:
+            if base.get("pp_tok_s") and e.get("pp_tok_s"):
+                pp_ratio = f"{e['pp_tok_s'] / base['pp_tok_s']:.2f}x"
+            if base.get("tg_tok_s") and e.get("tg_tok_s"):
+                tg_ratio = f"{e['tg_tok_s'] / base['tg_tok_s']:.2f}x"
+        drift = e.get("drift_vs_cuda") or {}
+        drift_title = ""
+        if e["lane"] == "bravo-cuda":
+            drift_cell = "golden"
+        elif drift.get("mean_kld") is not None:
+            kld_v = drift["mean_kld"]
+            top1_v = drift.get("same_top_p_pct")
+            top1_part = f" · top1 {top1_v:.1f}%" if top1_v is not None else ""
+            drift_cell = f"KLD {kld_v:.4f}{top1_part}"
+            tip_parts = [f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)}"]
+            if drift.get("max_kld") is not None:
+                tip_parts.append(f"max KLD {drift['max_kld']:.4f}")
+            if drift.get("p99_kld") is not None:
+                tip_parts.append(f"p99 KLD {drift['p99_kld']:.4f}")
+            if drift.get("first_divergence_token") is not None:
+                tip_parts.append(f"greedy div@word {drift['first_divergence_token']}")
+            drift_title = f' title="{html.escape(" · ".join(tip_parts))}"'
+        elif drift.get("exact_match") is True:
+            drift_cell = f"exact (ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)})"
+        else:
+            mm = drift.get("token_mismatch_count")
+            tot = drift.get("total_tokens_compared")
+            first_div = drift.get("first_divergence_token")
+            if first_div is not None:
+                drift_cell = f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)} · div@word {first_div}"
+                drift_title = f' title="{html.escape(f"{mm}/{tot} positional word diffs after word {first_div}")}"'
+            else:
+                drift_cell = f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)} ({mm if mm is not None else '—'}/{tot if tot is not None else '—'} words)"
+        st_cls = "ok" if e["status"] == "pass" else "bad"
+        pcap_pill = ' <span class="pill dirty" title="Power cap active during run">power-cap</span>' if e.get("power_capped") else ""
+        table_rows.append(
+            f'<tr data-model="{html.escape(e["model_id"])}">'
+            f'<td><code>{html.escape(e["model_id"])}</code></td>'
+            f'<td><span class="dot" style="background:{LANE_COLORS.get(e["lane"], "#94a3b8")}"></span>'
+            f'{html.escape(e["lane"])}</td>'
+            f'<td><span class="pill {st_cls}">{html.escape(e["status"].upper())}</span>{pcap_pill}</td>'
+            f'<td class="num">{_fmt_with_sd_html(e.get("pp_tok_s"), e.get("pp_stddev"), 1)}</td>'
+            f'<td class="num muted">{pp_ratio}</td>'
+            f'<td class="num">{_fmt_with_sd_html(e.get("tg_tok_s"), e.get("tg_stddev"), 1)}</td>'
+            f'<td class="num muted">{tg_ratio}</td>'
+            f'<td class="num">{_fmt_num(e.get("ttft_ms"), 1)}</td>'
+            f'<td class="num">{_fmt_num(e.get("peak_vram_mb"), 0)}</td>'
+            f'<td{drift_title}>{html.escape(drift_cell)}</td>'
+            "</tr>"
+        )
+
+    gain_html = ""
+    gains = [r for r in row.get("regressions", []) if r.get("kind") == "perf_improvement"]
+    if gains:
+        gain_items = []
+        for g in gains:
+            gain_items.append(
+                f"<li><code>{html.escape(g['lane'])}</code> / <code>{html.escape(g['model_id'])}</code> — "
+                f"<code>{html.escape(g['metric'])}</code>: {g['prev_value']} → {g['curr_value']} "
+                f"<strong>({g['delta_pct']:+.2f}%)</strong></li>"
+            )
+        for c in (row.get("suspect_commits") or [])[:5]:
+            gain_items.append(
+                f'<li class="muted">Commit <code>{html.escape(c["sha"])}</code> {html.escape(c["subject"])}</li>'
+            )
+        gain_html = (
+            f'<div class="gain-box"><strong>Performance Improvements (&gt;+10%)</strong>'
+            f'<ul>{"".join(gain_items)}</ul></div>'
+        )
+
+    warn_html = ""
+    if row.get("warnings") or row.get("dirty_reasons"):
+        items = "".join(
+            f"<li>{html.escape(w)}</li>" for w in (row.get("dirty_reasons", []) + row.get("warnings", []))
+        )
+        warn_html = f'<div class="warn-box"><strong>Warnings / Guard Notes</strong><ul>{items}</ul></div>'
+
+    filter_btns = ['<button class="filter-btn active" data-filter="all">All models</button>']
+    for mid in model_ids:
+        filter_btns.append(f'<button class="filter-btn" data-filter="{html.escape(mid)}">{html.escape(mid)}</button>')
+
+    heading_label = "Latest Diff" if is_latest else "Historical Diff"
+    back_link = ""
+    if not is_latest and latest_short_sha:
+        back_link = f' <a href="#latest" class="filter-btn" id="back-to-latest">← Latest ({html.escape(latest_short_sha)})</a>'
+
+    return (
+        f'<div class="card">'
+        f'<div class="card-head"><h2>{heading_label} — <code>{html.escape(row["llama_cpp_short_sha"])}</code>{back_link}</h2>'
+        f'<div class="filters">{"".join(filter_btns)}</div></div>'
+        f'{gain_html}'
+        f'{warn_html}'
+        f'<div class="table-wrap"><table id="latest-table"><thead><tr>'
+        f'<th>Model</th><th>Lane</th><th>Status</th><th>PP tok/s</th><th>vs CUDA</th>'
+        f'<th>TG tok/s</th><th>vs CUDA</th><th>TTFT ms</th><th>Peak VRAM MiB</th><th>Drift vs CUDA</th>'
+        f'</tr></thead><tbody>{"".join(table_rows)}</tbody></table></div></div>'
+    )
+
+
+def _render_env_card(row: dict[str, Any]) -> str:
+    """Render the Environment & Pinned Model SHA-256s card for a specific run row."""
+    lat_alpha = row["environment"]["alpha"]
+    lat_bravo = row["environment"]["bravo"]
+    lat_dpm = lat_alpha["amdgpu_dpm"]
+    lat_bclk = lat_bravo["clocks"]
+    bravo_clk_desc = (
+        f"locked {lat_bclk['lock_mhz']:.0f} MHz" if lat_bclk.get("locked") and lat_bclk.get("lock_mhz") is not None else "unlocked"
+    )
+    bravo_plim = f"{lat_bclk['power_limit_w']:.0f} W" if lat_bclk.get("power_limit_w") is not None else "—"
+    alpha_clk_label = (
+        f"{lat_dpm['performance_level']} / COMPUTE (ceiling {_fmt_num(lat_dpm.get('sclk_ceiling_mhz'), 0)} MHz, "
+        f"mclk {_fmt_num(lat_dpm.get('mclk_active_mhz'), 0)} MHz, pinned={str(lat_dpm['pinned']).lower()})"
+    )
+    model_rows = []
+    for mid, minfo in sorted(row.get("models", {}).items()):
+        model_rows.append(
+            f"<tr><td><code>{html.escape(mid)}</code></td>"
+            f"<td><code>{html.escape(minfo['filename'])}</code></td>"
+            f"<td><code>{html.escape(minfo['quant'])}</code></td>"
+            f"<td><code>{html.escape(minfo['sha256'])}</code></td></tr>"
+        )
+    bops = row.get("backend_ops")
+    tests_flag = "-DLLAMA_BUILD_TESTS=ON" if bops else "-DLLAMA_BUILD_TESTS=OFF"
+    bops_row = ""
+    if bops:
+        parts = []
+        tip_parts = []
+        for lane_k in LANE_ORDER:
+            if lane_k in bops:
+                bi = bops[lane_k]
+                parts.append(f"{lane_k}: {bi.get('status', 'unknown').upper()} ({bi.get('passed', 0)}/{bi.get('total', 0)})")
+                for fop in bi.get("failed_ops") or []:
+                    tip_parts.append(f"{lane_k}: {fop}")
+        if parts:
+            tip_attr = f' title="{html.escape("; ".join(tip_parts))}"' if tip_parts else ""
+            bops_row = f'<tr><td>Backend Ops</td><td colspan="2"{tip_attr}><code>{html.escape(" · ".join(parts))}</code></td></tr>'
+    return (
+        '<div class="card">'
+        '<div class="card-head"><h2>Environment &amp; Pinned Model SHA-256s</h2>'
+        f'<span class="sub">Snapshot for <code>{html.escape(row["llama_cpp_short_sha"])}</code></span></div>'
+        '<div class="table-wrap" style="margin-bottom:14px;"><table>'
+        '<thead><tr><th>Component</th><th>Alpha (RX 9070 XT 16GB / gfx1201)</th><th>Bravo (RTX 3080 12GB Baseline)</th></tr></thead>'
+        '<tbody>'
+        f'<tr><td>Kernel</td><td><code>{html.escape(lat_alpha["kernel"])}</code></td><td><code>{html.escape(lat_bravo["kernel"])}</code></td></tr>'
+        f'<tr><td>linux-firmware</td><td><code>{html.escape(lat_alpha["linux_firmware"])}</code></td><td><code>{html.escape(lat_bravo["linux_firmware"])}</code></td></tr>'
+        f'<tr><td>Compute Stack</td><td>ROCm <code>{html.escape(lat_alpha["rocm_version"])}</code> · Mesa <code>{html.escape(lat_alpha["mesa_version"])}</code></td>'
+        f'<td>CUDA <code>{html.escape(lat_bravo["cuda_version"])}</code> · Driver <code>{html.escape(lat_bravo["nvidia_driver"])}</code></td></tr>'
+        '<tr><td>Build Flags</td>'
+        f'<td><code>{tests_flag}</code> · ROCm: <code>-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201</code> · Vulkan: <code>-DGGML_VULKAN=ON</code></td>'
+        f'<td><code>{tests_flag}</code> · CUDA: <code>-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86</code></td></tr>'
+        f'{bops_row}'
+        f'<tr><td>Clock / Power State</td><td><code>{html.escape(alpha_clk_label)}</code></td>'
+        f'<td>{html.escape(bravo_clk_desc)} · {html.escape(bravo_plim)} cap</td></tr>'
+        '</tbody></table></div>'
+        '<div class="table-wrap"><table>'
+        '<thead><tr><th>Model ID</th><th>Filename</th><th>Quant</th><th>SHA-256</th></tr></thead>'
+        f'<tbody>{"".join(model_rows)}</tbody></table></div></div>'
+    )
+
+
 def render_html(rows: list[dict[str, Any]]) -> str:
+    runs_data_script = ""
     if not rows:
         badge_cls, badge_txt = "neutral", "NO RUNS YET"
         updated_txt = "—"
@@ -200,117 +375,16 @@ def render_html(rows: list[dict[str, Any]]) -> str:
         env_card_html = ""
     else:
         latest = rows[-1]
+        latest_ssha = latest["llama_cpp_short_sha"]
         st = latest["status"]
         badge_cls = st if st in ("green", "red", "dirty") else "neutral"
         badge_txt = st.upper()
         updated_txt = html.escape(latest["timestamp_utc"])
 
-        # Index CUDA baselines for speedup ratio columns.
-        cuda_map = {
-            e["model_id"]: e
-            for e in latest.get("lanes", [])
-            if e["lane"] == "bravo-cuda" and e["status"] == "pass"
-        }
+        latest_section = _render_diff_card(latest, is_latest=True, latest_short_sha=latest_ssha)
+        env_card_html = _render_env_card(latest)
 
-        table_rows = []
         model_ids = sorted({e["model_id"] for e in latest.get("lanes", [])})
-        for e in latest.get("lanes", []):
-            base = cuda_map.get(e["model_id"])
-            pp_ratio = "—"
-            tg_ratio = "—"
-            if e["lane"] != "bravo-cuda" and base:
-                if base.get("pp_tok_s") and e.get("pp_tok_s"):
-                    pp_ratio = f"{e['pp_tok_s'] / base['pp_tok_s']:.2f}x"
-                if base.get("tg_tok_s") and e.get("tg_tok_s"):
-                    tg_ratio = f"{e['tg_tok_s'] / base['tg_tok_s']:.2f}x"
-            drift = e.get("drift_vs_cuda") or {}
-            drift_title = ""
-            if e["lane"] == "bravo-cuda":
-                drift_cell = "golden"
-            elif drift.get("mean_kld") is not None:
-                kld_v = drift["mean_kld"]
-                top1_v = drift.get("same_top_p_pct")
-                top1_part = f" · top1 {top1_v:.1f}%" if top1_v is not None else ""
-                drift_cell = f"KLD {kld_v:.4f}{top1_part}"
-                tip_parts = [f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)}"]
-                if drift.get("max_kld") is not None:
-                    tip_parts.append(f"max KLD {drift['max_kld']:.4f}")
-                if drift.get("p99_kld") is not None:
-                    tip_parts.append(f"p99 KLD {drift['p99_kld']:.4f}")
-                if drift.get("first_divergence_token") is not None:
-                    tip_parts.append(f"greedy div@word {drift['first_divergence_token']}")
-                drift_title = f' title="{html.escape(" · ".join(tip_parts))}"'
-            elif drift.get("exact_match") is True:
-                drift_cell = f"exact (ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)})"
-            else:
-                mm = drift.get("token_mismatch_count")
-                tot = drift.get("total_tokens_compared")
-                first_div = drift.get("first_divergence_token")
-                if first_div is not None:
-                    drift_cell = f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)} · div@word {first_div}"
-                    drift_title = f' title="{html.escape(f"{mm}/{tot} positional word diffs after word {first_div}")}"'
-                else:
-                    drift_cell = f"ΔPPL {_fmt_num(drift.get('ppl_delta'), 4)} ({mm if mm is not None else '—'}/{tot if tot is not None else '—'} words)"
-            st_cls = "ok" if e["status"] == "pass" else "bad"
-            pcap_pill = ' <span class="pill dirty" title="Power cap active during run">power-cap</span>' if e.get("power_capped") else ""
-            table_rows.append(
-                f'<tr data-model="{html.escape(e["model_id"])}">'
-                f'<td><code>{html.escape(e["model_id"])}</code></td>'
-                f'<td><span class="dot" style="background:{LANE_COLORS.get(e["lane"], "#94a3b8")}"></span>'
-                f'{html.escape(e["lane"])}</td>'
-                f'<td><span class="pill {st_cls}">{html.escape(e["status"].upper())}</span>{pcap_pill}</td>'
-                f'<td class="num">{_fmt_with_sd_html(e.get("pp_tok_s"), e.get("pp_stddev"), 1)}</td>'
-                f'<td class="num muted">{pp_ratio}</td>'
-                f'<td class="num">{_fmt_with_sd_html(e.get("tg_tok_s"), e.get("tg_stddev"), 1)}</td>'
-                f'<td class="num muted">{tg_ratio}</td>'
-                f'<td class="num">{_fmt_num(e.get("ttft_ms"), 1)}</td>'
-                f'<td class="num">{_fmt_num(e.get("peak_vram_mb"), 0)}</td>'
-                f'<td{drift_title}>{html.escape(drift_cell)}</td>'
-                "</tr>"
-            )
-
-        gain_html = ""
-        gains = [r for r in latest.get("regressions", []) if r.get("kind") == "perf_improvement"]
-        if gains:
-            gain_items = []
-            for g in gains:
-                gain_items.append(
-                    f"<li><code>{html.escape(g['lane'])}</code> / <code>{html.escape(g['model_id'])}</code> — "
-                    f"<code>{html.escape(g['metric'])}</code>: {g['prev_value']} → {g['curr_value']} "
-                    f"<strong>({g['delta_pct']:+.2f}%)</strong></li>"
-                )
-            for c in (latest.get("suspect_commits") or [])[:5]:
-                gain_items.append(
-                    f'<li class="muted">Commit <code>{html.escape(c["sha"])}</code> {html.escape(c["subject"])}</li>'
-                )
-            gain_html = (
-                f'<div class="gain-box"><strong>Performance Improvements (&gt;+10%)</strong>'
-                f'<ul>{"".join(gain_items)}</ul></div>'
-            )
-
-        warn_html = ""
-        if latest.get("warnings") or latest.get("dirty_reasons"):
-            items = "".join(
-                f"<li>{html.escape(w)}</li>" for w in (latest.get("dirty_reasons", []) + latest.get("warnings", []))
-            )
-            warn_html = f'<div class="warn-box"><strong>Warnings / Guard Notes</strong><ul>{items}</ul></div>'
-
-        filter_btns = ['<button class="filter-btn active" data-filter="all">All models</button>']
-        for mid in model_ids:
-            filter_btns.append(f'<button class="filter-btn" data-filter="{html.escape(mid)}">{html.escape(mid)}</button>')
-
-        latest_section = (
-            f'<div class="card">'
-            f'<div class="card-head"><h2>Latest Diff — <code>{html.escape(latest["llama_cpp_short_sha"])}</code></h2>'
-            f'<div class="filters">{"".join(filter_btns)}</div></div>'
-            f'{gain_html}'
-            f'{warn_html}'
-            f'<div class="table-wrap"><table id="latest-table"><thead><tr>'
-            f'<th>Model</th><th>Lane</th><th>Status</th><th>PP tok/s</th><th>vs CUDA</th>'
-            f'<th>TG tok/s</th><th>vs CUDA</th><th>TTFT ms</th><th>Peak VRAM MiB</th><th>Drift vs CUDA</th>'
-            f'</tr></thead><tbody>{"".join(table_rows)}</tbody></table></div></div>'
-        )
-
         chart_blocks = []
         for mid in model_ids:
             chart_blocks.append(
@@ -329,69 +403,40 @@ def render_html(rows: list[dict[str, Any]]) -> str:
             + f"</div></div>{''.join(chart_blocks)}</div>"
         )
 
-        # Build Environment & Pinned Model SHA-256 card for instant maintainer triage.
-        lat_alpha = latest["environment"]["alpha"]
-        lat_bravo = latest["environment"]["bravo"]
-        lat_dpm = lat_alpha["amdgpu_dpm"]
-        lat_bclk = lat_bravo["clocks"]
-        bravo_clk_desc = (
-            f"locked {lat_bclk['lock_mhz']:.0f} MHz" if lat_bclk.get("locked") and lat_bclk.get("lock_mhz") is not None else "unlocked"
-        )
-        bravo_plim = f"{lat_bclk['power_limit_w']:.0f} W" if lat_bclk.get("power_limit_w") is not None else "—"
-        alpha_clk_label = (
-            f"{lat_dpm['performance_level']} / COMPUTE (ceiling {_fmt_num(lat_dpm.get('sclk_ceiling_mhz'), 0)} MHz, "
-            f"mclk {_fmt_num(lat_dpm.get('mclk_active_mhz'), 0)} MHz, pinned={str(lat_dpm['pinned']).lower()})"
-        )
-        model_rows = []
-        for mid, minfo in sorted(latest.get("models", {}).items()):
-            model_rows.append(
-                f"<tr><td><code>{html.escape(mid)}</code></td>"
-                f"<td><code>{html.escape(minfo['filename'])}</code></td>"
-                f"<td><code>{html.escape(minfo['quant'])}</code></td>"
-                f"<td><code>{html.escape(minfo['sha256'])}</code></td></tr>"
-            )
-        bops = latest.get("backend_ops")
-        tests_flag = "-DLLAMA_BUILD_TESTS=ON" if bops else "-DLLAMA_BUILD_TESTS=OFF"
-        bops_row = ""
-        if bops:
-            parts = []
-            tip_parts = []
-            for lane_k in LANE_ORDER:
-                if lane_k in bops:
-                    bi = bops[lane_k]
-                    parts.append(f"{lane_k}: {bi.get('status', 'unknown').upper()} ({bi.get('passed', 0)}/{bi.get('total', 0)})")
-                    for fop in bi.get("failed_ops") or []:
-                        tip_parts.append(f"{lane_k}: {fop}")
-            if parts:
-                tip_attr = f' title="{html.escape("; ".join(tip_parts))}"' if tip_parts else ""
-                bops_row = f'<tr><td>Backend Ops</td><td colspan="2"{tip_attr}><code>{html.escape(" · ".join(parts))}</code></td></tr>'
-        env_card_html = (
-            '<div class="card">'
-            '<div class="card-head"><h2>Environment &amp; Pinned Model SHA-256s</h2>'
-            f'<span class="sub">Snapshot for <code>{html.escape(latest["llama_cpp_short_sha"])}</code></span></div>'
-            '<div class="table-wrap" style="margin-bottom:14px;"><table>'
-            '<thead><tr><th>Component</th><th>Alpha (RX 9070 XT 16GB / gfx1201)</th><th>Bravo (RTX 3080 12GB Baseline)</th></tr></thead>'
-            '<tbody>'
-            f'<tr><td>Kernel</td><td><code>{html.escape(lat_alpha["kernel"])}</code></td><td><code>{html.escape(lat_bravo["kernel"])}</code></td></tr>'
-            f'<tr><td>linux-firmware</td><td><code>{html.escape(lat_alpha["linux_firmware"])}</code></td><td><code>{html.escape(lat_bravo["linux_firmware"])}</code></td></tr>'
-            f'<tr><td>Compute Stack</td><td>ROCm <code>{html.escape(lat_alpha["rocm_version"])}</code> · Mesa <code>{html.escape(lat_alpha["mesa_version"])}</code></td>'
-            f'<td>CUDA <code>{html.escape(lat_bravo["cuda_version"])}</code> · Driver <code>{html.escape(lat_bravo["nvidia_driver"])}</code></td></tr>'
-            '<tr><td>Build Flags</td>'
-            f'<td><code>{tests_flag}</code> · ROCm: <code>-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201</code> · Vulkan: <code>-DGGML_VULKAN=ON</code></td>'
-            f'<td><code>{tests_flag}</code> · CUDA: <code>-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86</code></td></tr>'
-            f'{bops_row}'
-            f'<tr><td>Clock / Power State</td><td><code>{html.escape(alpha_clk_label)}</code></td>'
-            f'<td>{html.escape(bravo_clk_desc)} · {html.escape(bravo_plim)} cap</td></tr>'
-            '</tbody></table></div>'
-            '<div class="table-wrap"><table>'
-            '<thead><tr><th>Model ID</th><th>Filename</th><th>Quant</th><th>SHA-256</th></tr></thead>'
-            f'<tbody>{"".join(model_rows)}</tbody></table></div></div>'
-        )
+        # Build per-run payload for client-side permalink switching (#run-<sha> or #run-<run_id>).
+        sha_to_id: dict[str, str] = {}
+        runs_map: dict[str, dict[str, str]] = {}
+        for row in rows:
+            rid = row["run_id"]
+            ssha = row["llama_cpp_short_sha"]
+            rst = row["status"]
+            sha_to_id[ssha] = rid
+            is_lat = (rid == latest["run_id"])
+            runs_map[rid] = {
+                "run_id": rid,
+                "short_sha": ssha,
+                "badge_cls": rst if rst in ("green", "red", "dirty") else "neutral",
+                "badge_txt": rst.upper(),
+                "updated_utc": row["timestamp_utc"],
+                "diff_html": _render_diff_card(row, is_latest=is_lat, latest_short_sha=latest_ssha),
+                "env_html": _render_env_card(row),
+            }
+        runs_payload = json.dumps(
+            {"latest_id": latest["run_id"], "sha_to_id": sha_to_id, "runs": runs_map},
+            separators=(",", ":"),
+        ).replace("</", "<\\/")
+        runs_data_script = f'<script id="runs-data" type="application/json">{runs_payload}</script>'
 
+        seen_shas: set[str] = set()
         hist_rows = []
         for row in reversed(rows):
             full_sha = html.escape(row["llama_cpp_sha"])
-            ssha = html.escape(row["llama_cpp_short_sha"])
+            ssha_raw = row["llama_cpp_short_sha"]
+            ssha = html.escape(ssha_raw)
+            rid = html.escape(row["run_id"])
+            # Newest row for a given short_sha keeps #run-<short_sha>; older duplicates use #run-<run_id>.
+            anchor_id = f"run-{ssha}" if ssha_raw not in seen_shas else f"run-{rid}"
+            seen_shas.add(ssha_raw)
             st_r = row["status"]
             alpha = row["environment"]["alpha"]
             bravo = row["environment"]["bravo"]
@@ -404,8 +449,8 @@ def render_html(rows: list[dict[str, Any]]) -> str:
                 or "No drift notes exceeding warn threshold"
             )
             hist_rows.append(
-                f'<tr id="run-{ssha}">'
-                f'<td><a href="#run-{ssha}" title="Row permalink"><code>{ssha}</code></a> '
+                f'<tr id="{anchor_id}" data-run-id="{rid}">'
+                f'<td><a href="#{anchor_id}" class="run-link" data-run-id="{rid}" title="View metrics for this run"><code>{ssha}</code></a> '
                 f'<a href="https://github.com/ggml-org/llama.cpp/commit/{full_sha}" class="muted" title="View upstream llama.cpp commit">↗</a></td>'
                 f'<td>{html.escape(row["timestamp_utc"])}</td>'
                 f'<td><span class="pill {st_r}">{html.escape(st_r.upper())}</span></td>'
@@ -505,7 +550,7 @@ def render_html(rows: list[dict[str, Any]]) -> str:
     .filter-btn.active {{ color: var(--text); border-color: var(--accent); background: rgba(56,189,248,0.12); }}
     a {{ color: var(--accent); text-decoration: none; }}
     a:hover {{ text-decoration: underline; }}
-    tr:target {{ background: rgba(56,189,248,0.12); }}
+    tr:target, tr.selected-run {{ background: rgba(56,189,248,0.16); }}
     footer {{ color: var(--muted); font-size: 0.8rem; margin-top: 24px; border-top: 1px solid var(--border); padding-top: 12px; }}
   </style>
 </head>
@@ -517,12 +562,12 @@ def render_html(rows: list[dict[str, Any]]) -> str:
         <p class="sub">Alpha: RX 9070 XT 16GB (<code>gfx1201</code>) ROCm + Vulkan vs Bravo: RTX 3080 12GB CUDA golden baseline (<code>ggml-org/llama.cpp</code>)</p>
       </div>
       <div class="badge-wrap">
-        <span class="badge {badge_cls}">{badge_txt}</span>
-        <div class="sub" style="margin-top:6px;">Updated UTC: <code>{updated_txt}</code></div>
+        <span class="badge {badge_cls}" id="header-badge">{badge_txt}</span>
+        <div class="sub" style="margin-top:6px;">Updated UTC: <code id="header-updated">{updated_txt}</code></div>
       </div>
     </header>
-    {latest_section}
-    {env_card_html}
+    <div id="diff-slot">{latest_section}</div>
+    <div id="env-slot">{env_card_html}</div>
     {charts_html}
     <div class="card">
       <div class="card-head"><h2>Run History</h2><span class="sub">{len(rows)} recorded run(s)</span></div>
@@ -535,19 +580,96 @@ def render_html(rows: list[dict[str, Any]]) -> str:
     </div>
     <footer>Static report generated directly from <code>results/history.jsonl</code>. Zero backend DB, zero external CDN dependencies. · <a href="feed.xml">Atom Feed</a> · <a href="{REPO_URL}">Source</a> · <a href="{REPO_URL}/blob/main/results/history.jsonl">Raw ledger</a> · <a href="{REPO_URL}/issues">Feedback / Test Requests</a> · <a href="{REPO_URL}/discussions">Discussions</a></footer>
   </div>
+  {runs_data_script}
   <script>
-    document.querySelectorAll('.filter-btn').forEach(btn => {{
-      btn.addEventListener('click', () => {{
-        const f = btn.dataset.filter;
-        document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
-        document.querySelectorAll('#latest-table tbody tr').forEach(tr => {{
-          tr.style.display = (f === 'all' || tr.dataset.model === f) ? '' : 'none';
+    let activeFilter = 'all';
+    const dataEl = document.getElementById('runs-data');
+    const RUNS_DATA = dataEl ? JSON.parse(dataEl.textContent) : null;
+
+    function applyFilter(f) {{
+      activeFilter = f;
+      const btns = Array.from(document.querySelectorAll('#diff-slot button.filter-btn'));
+      if (f !== 'all' && !btns.some(b => b.dataset.filter === f)) {{
+        activeFilter = 'all';
+      }}
+      btns.forEach(b => b.classList.toggle('active', b.dataset.filter === activeFilter));
+      document.querySelectorAll('#latest-table tbody tr').forEach(tr => {{
+        tr.style.display = (activeFilter === 'all' || tr.dataset.model === activeFilter) ? '' : 'none';
+      }});
+      document.querySelectorAll('.chart-grid').forEach(g => {{
+        g.style.display = (activeFilter === 'all' || g.dataset.chartModel === activeFilter) ? '' : 'none';
+      }});
+    }}
+
+    function bindControls() {{
+      document.querySelectorAll('#diff-slot button.filter-btn').forEach(btn => {{
+        btn.addEventListener('click', () => applyFilter(btn.dataset.filter));
+      }});
+      const back = document.getElementById('back-to-latest');
+      if (back) {{
+        back.addEventListener('click', (ev) => {{
+          ev.preventDefault();
+          history.replaceState(null, '', '#latest');
+          selectRunFromHash(false);
         }});
-        document.querySelectorAll('.chart-grid').forEach(g => {{
-          g.style.display = (f === 'all' || g.dataset.chartModel === f) ? '' : 'none';
-        }});
+      }}
+    }}
+
+    function selectRunFromHash(scrollToTop) {{
+      if (!RUNS_DATA) return;
+      const rawHash = (location.hash || '').replace(/^#/, '');
+      let targetId = RUNS_DATA.latest_id;
+      if (rawHash.startsWith('run-')) {{
+        const key = decodeURIComponent(rawHash.slice(4));
+        if (RUNS_DATA.runs[key]) {{
+          targetId = key;
+        }} else if (RUNS_DATA.sha_to_id[key]) {{
+          targetId = RUNS_DATA.sha_to_id[key];
+        }}
+      }}
+      const rec = RUNS_DATA.runs[targetId] || RUNS_DATA.runs[RUNS_DATA.latest_id];
+      if (!rec) return;
+
+      const diffSlot = document.getElementById('diff-slot');
+      const envSlot = document.getElementById('env-slot');
+      const badgeEl = document.getElementById('header-badge');
+      const updEl = document.getElementById('header-updated');
+      if (diffSlot) diffSlot.innerHTML = rec.diff_html;
+      if (envSlot) envSlot.innerHTML = rec.env_html;
+      if (badgeEl) {{
+        badgeEl.className = 'badge ' + rec.badge_cls;
+        badgeEl.textContent = rec.badge_txt;
+      }}
+      if (updEl) updEl.textContent = rec.updated_utc;
+
+      document.querySelectorAll('tr[data-run-id]').forEach(tr => {{
+        tr.classList.toggle('selected-run', tr.dataset.runId === rec.run_id);
+      }});
+
+      bindControls();
+      applyFilter(activeFilter);
+      if (scrollToTop && diffSlot) {{
+        diffSlot.scrollIntoView({{ behavior: 'smooth', block: 'start' }});
+      }}
+    }}
+
+    document.querySelectorAll('a.run-link').forEach(a => {{
+      a.addEventListener('click', (ev) => {{
+        ev.preventDefault();
+        const href = a.getAttribute('href');
+        if (href && location.hash !== href) {{
+          history.pushState(null, '', href);
+        }}
+        selectRunFromHash(true);
       }});
     }});
+
+    window.addEventListener('hashchange', () => selectRunFromHash(true));
+    if (RUNS_DATA) {{
+      selectRunFromHash(false);
+    }} else {{
+      bindControls();
+    }}
   </script>
 </body>
 </html>
