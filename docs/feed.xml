@@ -2,10 +2,18 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>RDNA 4 vs CUDA Daily Diff — llama.cpp</title>
   <id>https://nathanw0821.github.io/rdna4-cuda-diff/feed.xml</id>
-  <updated>2026-12-29T11:57:23Z</updated>
+  <updated>2026-12-30T11:36:37Z</updated>
   <link rel="self" type="application/atom+xml" href="https://nathanw0821.github.io/rdna4-cuda-diff/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nathanw0821.github.io/rdna4-cuda-diff/"/>
   <author><name>nathanw0821</name></author>
+  <entry>
+    <title>[GREEN] llama.cpp f72d445ad</title>
+    <id>tag:rdna4-cuda-diff,2026-12-30:20261230T113637Z-f72d445ad</id>
+    <updated>2026-12-30T11:36:37Z</updated>
+    <link rel="alternate" href="https://nathanw0821.github.io/rdna4-cuda-diff/#run-f72d445ad"/>
+    <link rel="related" href="https://github.com/ggml-org/llama.cpp/commit/f72d445ad04e8637cc9c0b1a91f8ddf5bd154cdf"/>
+    <summary>Status: GREEN (dirty=False). backend-ops: bravo-cuda 12236/12236, alpha-vulkan 13706/13706, alpha-rocm 11951/11952. dense-7b-q4 TG (cuda=113.3, vulkan=115.8, rocm=107.0 tok/s); moe-7b-q4 TG (cuda=591.5, vulkan=544.4, rocm=280.2 tok/s).</summary>
+  </entry>
   <entry>
     <title>[GREEN] llama.cpp 4855beff5</title>
     <id>tag:rdna4-cuda-diff,2026-12-29:20261229T115723Z-4855beff5</id>
